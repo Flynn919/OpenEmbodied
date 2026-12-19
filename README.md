@@ -41,41 +41,9 @@
 
 ## 🏗 系统架构
 
-```mermaid
-flowchart TB
-    subgraph L4["应用层 · Web 控制台 (Flask + HTML5 · :8091)"]
-        T1["01 采集工作台"]
-        T2["02 数据质检与导出"]
-        T3["03 策略训练监控"]
-        T4["04 在线真机推理"]
-        T5["05 MuJoCo 仿真推演"]
-        T6["06 设备标定与零力拖动"]
-    end
-
-    subgraph L3["边缘计算与算法层 (Python 3.10 · CUDA · MuJoCo 3.17)"]
-        REC["30Hz 多模态同步录制 (HDF5 → LeRobot v2.1)"]
-        TRAIN["策略训练引擎 (ACT / Diffusion / OpenVLA / π0.5)"]
-        INF["真机闭环推理 (单步安全限幅)"]
-        SIM["MuJoCo MjSpec 双臂 3D 渲染与推演 (~4ms/帧)"]
-    end
-
-    subgraph L2["通信与中间件层 (ROS2 Humble DDS + SocketCAN + WebSocket)"]
-        ROS["ROS2 Topics & Services (/feedback/*, /control/*, /drag_mode_*)"]
-        CAN["4 路 1Mbps SocketCAN (udev 硬件序列号固定绑定)"]
-        WS["Revo2 灵巧手 WebSocket (:9090/ws) + 触觉推流"]
-    end
-
-    subgraph L1["物理感知与执行层"]
-        ARM["双 7-DOF NERO 机械臂 (can0 / can1)"]
-        UMA["双主手示教器 (can2 / can3 · 200Hz 映射)"]
-        EFF["异构末端 (左平行夹爪 · 右 Revo2 灵巧手/夹爪热切换)"]
-        CAM["3× Orbbec RGB-D 深度相机 (SN 绑定 + 180° 倒装纠偏)"]
-    end
-
-    L4 <--> L3
-    L3 <--> L2
-    L2 <--> L1
-```
+<p align="center">
+  <img src="assets/architecture.png" alt="OpenEmbodied 四层系统架构" width="100%" />
+</p>
 
 ---
 
@@ -174,15 +142,6 @@ bash scripts/start_all.sh
 ```text
 http://<主机IP>:8091/
 ```
-
----
-
-## 🌐 启用 GitHub Pages 介绍页
-
-本仓库已在 `docs/index.html` 内置完整的项目展示主页。上传到 GitHub 后：
-1. 进入仓库 **Settings → Pages**
-2. **Source** 选择 `Deploy from a branch`，Branch 选择 `main` 分支的 `/docs` 目录
-3. 点击 **Save**，数分钟后即可通过 `https://Flynn919.github.io/OpenEmbodied/` 访问炫酷的在线项目主页！
 
 ---
 
