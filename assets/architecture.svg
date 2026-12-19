@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" width="1440" height="760">
+  <defs>
+    <style>
+      .t-title { font: 700 24px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0f172a; }
+      .t-sub   { font: 400 13px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #64748b; }
+      .t-col   { font: 700 11px "Consolas", "JetBrains Mono", monospace; letter-spacing: 1.4px; }
+      .t-ch    { font: 700 16px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0f172a; }
+      .t-ch-w  { font: 700 16px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #f8fafc; }
+      .t-nt    { font: 600 13.5px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #0f172a; }
+      .t-nt-w  { font: 600 13.5px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #f8fafc; }
+      .t-ns    { font: 400 11.5px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #64748b; }
+      .t-ns-w  { font: 400 11.5px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; fill: #94a3b8; }
+      .t-mono  { font: 600 10.5px "Consolas", "JetBrains Mono", monospace; }
+      .t-lbl   { font: 600 10px "Consolas", "JetBrains Mono", monospace; fill: #475569; }
+    </style>
+
+    <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#dbe4f0" />
+    </pattern>
+
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <filter id="shadow-sm" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.05"/>
+    </filter>
+
+    <linearGradient id="g-dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+    <linearGradient id="g-blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="g-teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1440" height="760" rx="20" fill="#f8fafc"/>
+  <rect width="1440" height="760" rx="20" fill="url(#dotgrid)"/>
+  <rect x="0.5" y="0.5" width="1439" height="759" rx="20" fill="none" stroke="#e2e8f0"/>
+
+  <!-- Top Header -->
+  <rect x="44" y="34" width="6" height="44" rx="3" fill="url(#g-blue)"/>
+  <text x="64" y="55" class="t-title">OpenEmbodied · 系统数据流与控制架构</text>
+  <text x="64" y="76" class="t-sub">Dual-Arm Tactile Perception  →  Deterministic ROS2 / CAN Bus  →  Edge AI &amp; MuJoCo Twin  →  Unified Web Console</text>
+
+  <!-- Top-right Legend Pills -->
+  <rect x="1080" y="42" width="146" height="28" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="1096" cy="56" r="4" fill="#0d9488"/>
+  <text x="1107" y="60" class="t-lbl">30Hz 同步感知流</text>
+  <rect x="1238" y="42" width="158" height="28" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+  <circle cx="1254" cy="56" r="4" fill="#0284c7"/>
+  <text x="1265" y="60" class="t-lbl">200Hz 实时闭环控制</text>
+
+  <line x1="44" y1="98" x2="1396" y2="98" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- ==================== COLUMN 1: PHYSICAL HARDWARE ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="44" y="122" width="292" height="584" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  </g>
+  <rect x="44" y="122" width="292" height="62" rx="18" fill="#ecfdf5"/>
+  <rect x="44" y="166" width="292" height="18" fill="#ecfdf5"/>
+  <line x1="44" y1="184" x2="336" y2="184" stroke="#a7f3d0"/>
+  <text x="64" y="146" class="t-col" fill="#059669">01 · PHYSICAL LAYER</text>
+  <text x="64" y="170" class="t-ch">物理感知与执行层</text>
+
+  <!-- HW Card 1 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="62" y="204" width="256" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="62" y="204" width="4" height="104" rx="2" fill="#059669"/>
+  <text x="78" y="229" class="t-nt">双 7-DOF NERO 机械臂</text>
+  <text x="78" y="250" class="t-ns">右臂 can0 · 左臂 can1 · 14 自由度</text>
+  <text x="78" y="270" class="t-ns">V1.12 固件 · 零力拖动与重力补偿</text>
+  <rect x="78" y="280" width="94" height="18" rx="5" fill="#d1fae5"/>
+  <text x="86" y="293" class="t-mono" fill="#047857">CAN 2.0B 1Mbps</text>
+
+  <!-- HW Card 2 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="62" y="324" width="256" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="62" y="324" width="4" height="104" rx="2" fill="#059669"/>
+  <text x="78" y="349" class="t-nt">双主手示教器 (UMA)</text>
+  <text x="78" y="370" class="t-ns">右示教 can2 · 左示教 can3</text>
+  <text x="78" y="390" class="t-ns">14-bit 磁编码器 · 外侧键启停录制</text>
+  <rect x="78" y="400" width="90" height="18" rx="5" fill="#d1fae5"/>
+  <text x="86" y="413" class="t-mono" fill="#047857">200Hz Mapping</text>
+
+  <!-- HW Card 3 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="62" y="444" width="256" height="104" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="62" y="444" width="4" height="104" rx="2" fill="#059669"/>
+  <text x="78" y="469" class="t-nt">异构末端 · 夹爪 / Revo2</text>
+  <text x="78" y="490" class="t-ns">左臂平行夹爪 · 右臂 Revo2 灵巧手</text>
+  <text x="78" y="510" class="t-ns">6 通道手控 + 5 指电容法/切/接近觉</text>
+  <rect x="78" y="520" width="108" height="18" rx="5" fill="#d1fae5"/>
+  <text x="86" y="533" class="t-mono" fill="#047857">WS :9090 Hot-Swap</text>
+
+  <!-- HW Card 4 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="62" y="564" width="256" height="120" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="62" y="564" width="4" height="120" rx="2" fill="#059669"/>
+  <text x="78" y="589" class="t-nt">3× Orbbec RGB-D 深度相机</text>
+  <text x="78" y="610" class="t-ns">cam_0 / cam_1 / cam_2 多视角视野</text>
+  <text x="78" y="630" class="t-ns">V4L2 硬件 SN 绑定 · 180° 倒装纠偏</text>
+  <text x="78" y="650" class="t-ns">同步输出 3 路 RGB + 3 路伪彩深度</text>
+  <rect x="78" y="660" width="96" height="18" rx="5" fill="#d1fae5"/>
+  <text x="86" y="673" class="t-mono" fill="#047857">USB 3.0 · 30Hz</text>
+
+  <!-- ==================== COLUMN 2: DETERMINISTIC BUS ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="386" y="122" width="234" height="584" rx="18" fill="url(#g-dark)" stroke="#1e293b"/>
+  </g>
+  <text x="408" y="148" class="t-col" fill="#38bdf8">02 · BUS &amp; DDS</text>
+  <text x="408" y="172" class="t-ch-w">确定性通信中间件</text>
+  <line x1="406" y1="188" x2="600" y2="188" stroke="rgba(255,255,255,0.10)"/>
+
+  <!-- Bus Node 1 -->
+  <rect x="406" y="208" width="194" height="110" rx="12" fill="#161f30" stroke="rgba(56,189,248,0.28)"/>
+  <text x="422" y="232" class="t-nt-w">SocketCAN · 4 路总线</text>
+  <text x="422" y="253" class="t-ns-w">udev 序列号固化绑定</text>
+  <text x="422" y="272" class="t-ns-w">can0~can3 零漂移重启</text>
+  <rect x="422" y="286" width="142" height="19" rx="5" fill="rgba(56,189,248,0.14)"/>
+  <text x="430" y="299" class="t-mono" fill="#7dd3fc">99-nero-can.rules</text>
+
+  <!-- Bus Node 2 -->
+  <rect x="406" y="336" width="194" height="122" rx="12" fill="#161f30" stroke="rgba(56,189,248,0.28)"/>
+  <text x="422" y="360" class="t-nt-w">ROS2 Humble DDS</text>
+  <text x="422" y="381" class="t-ns-w">/feedback/joint_states_*</text>
+  <text x="422" y="400" class="t-ns-w">/control/move_js_*</text>
+  <text x="422" y="419" class="t-ns-w">/drag_mode_* · /uma_*</text>
+  <rect x="422" y="431" width="128" height="19" rx="5" fill="rgba(16,185,129,0.16)"/>
+  <text x="430" y="444" class="t-mono" fill="#6ee7b7">Real-Time Topics</text>
+
+  <!-- Bus Node 3 -->
+  <rect x="406" y="476" width="194" height="96" rx="12" fill="#161f30" stroke="rgba(56,189,248,0.28)"/>
+  <text x="422" y="500" class="t-nt-w">Revo2 WS 触觉桥接</text>
+  <text x="422" y="521" class="t-ns-w">/hand/joint_states</text>
+  <text x="422" y="540" class="t-ns-w">/hand/tactile (20-dim)</text>
+  <text x="422" y="558" class="t-mono" fill="#7dd3fc">10.90.0.150:9090</text>
+
+  <!-- Bus Node 4 -->
+  <rect x="406" y="590" width="194" height="94" rx="12" fill="#161f30" stroke="rgba(56,189,248,0.28)"/>
+  <text x="422" y="614" class="t-nt-w">HTTP REST + MJPEG</text>
+  <text x="422" y="635" class="t-ns-w">6 路实时视觉流推送</text>
+  <text x="422" y="654" class="t-ns-w">低延迟控制台指令接口</text>
+  <text x="422" y="672" class="t-mono" fill="#7dd3fc">LAN Port :8091</text>
+
+  <!-- ==================== COLUMN 3: EDGE COMPUTE & AI ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="670" y="122" width="352" height="584" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  </g>
+  <rect x="670" y="122" width="352" height="62" rx="18" fill="#f0fdfa"/>
+  <rect x="670" y="166" width="352" height="18" fill="#f0fdfa"/>
+  <line x1="670" y1="184" x2="1022" y2="184" stroke="#99f6e4"/>
+  <text x="690" y="146" class="t-col" fill="#0d9488">03 · EDGE COMPUTE &amp; AI</text>
+  <text x="690" y="170" class="t-ch">边缘算力 · 策略引擎 · 数字孪生</text>
+
+  <!-- Edge Card 1 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="688" y="204" width="316" height="106" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="688" y="204" width="4" height="106" rx="2" fill="#0d9488"/>
+  <text x="706" y="229" class="t-nt">30Hz 多模态同步采集与治理引擎</text>
+  <text x="706" y="250" class="t-ns">视觉 + 双臂关节 + 灵巧手触觉统一时钟对齐</text>
+  <text x="706" y="270" class="t-ns">HDF5 落盘 · 质检打标 · 一键导出 LeRobot v2.1</text>
+  <rect x="706" y="282" width="110" height="18" rx="5" fill="#ccfbf1"/>
+  <text x="714" y="295" class="t-mono" fill="#0f766e">HDF5 → LeRobot</text>
+
+  <!-- Edge Card 2 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="688" y="326" width="316" height="110" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="688" y="326" width="4" height="110" rx="2" fill="#0d9488"/>
+  <text x="706" y="351" class="t-nt">边缘 GPU 多策略训练与闭环推理</text>
+  <text x="706" y="372" class="t-ns">统一封装 ACT / Diffusion / OpenVLA / π0.5</text>
+  <text x="706" y="392" class="t-ns">动作块 Horizon 重规划 + 单步安全限幅 (rad/step)</text>
+  <rect x="706" y="405" width="70" height="18" rx="5" fill="#e0f2fe"/>
+  <text x="717" y="418" class="t-mono" fill="#0369a1">ACT</text>
+  <rect x="782" y="405" width="76" height="18" rx="5" fill="#e0f2fe"/>
+  <text x="790" y="418" class="t-mono" fill="#0369a1">Diffusion</text>
+  <rect x="864" y="405" width="68" height="18" rx="5" fill="#e0f2fe"/>
+  <text x="873" y="418" class="t-mono" fill="#0369a1">OpenVLA</text>
+  <rect x="938" y="405" width="52" height="18" rx="5" fill="#dbeafe"/>
+  <text x="950" y="418" class="t-mono" fill="#1d4ed8">π0.5</text>
+
+  <!-- Edge Card 3 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="688" y="452" width="316" height="110" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="688" y="452" width="4" height="110" rx="2" fill="#0d9488"/>
+  <text x="706" y="477" class="t-nt">MuJoCo 3.17 双臂 3D 数字孪生引擎</text>
+  <text x="706" y="498" class="t-ns">MjSpec 动态装配双 7-DOF + Revo2 / 平行夹爪</text>
+  <text x="706" y="518" class="t-ns">独立 EGL 渲染线程 · 单帧 4.2 ms 实时交互预览</text>
+  <rect x="706" y="531" width="138" height="18" rx="5" fill="#ccfbf1"/>
+  <text x="714" y="544" class="t-mono" fill="#0f766e">Sim2Real · 4.2ms EGL</text>
+
+  <!-- Edge Card 4 -->
+  <g filter="url(#shadow-sm)">
+    <rect x="688" y="578" width="316" height="106" rx="12" fill="#f8fafc" stroke="#e2e8f0"/>
+  </g>
+  <rect x="688" y="578" width="4" height="106" rx="2" fill="#0d9488"/>
+  <text x="706" y="603" class="t-nt">遥操滤波 · 零力拖动 · Home 位守护</text>
+  <text x="706" y="624" class="t-ns">9 帧环形中值滤波消除编码器跳变毛刺</text>
+  <text x="706" y="644" class="t-ns">动态加载 home_pose.json · 余弦平滑双臂复位</text>
+  <rect x="706" y="656" width="136" height="18" rx="5" fill="#ccfbf1"/>
+  <text x="714" y="669" class="t-mono" fill="#0f766e">Zero-Force Gravity</text>
+
+  <!-- ==================== COLUMN 4: WEB CONSOLE ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="1072" y="122" width="324" height="584" rx="18" fill="#ffffff" stroke="#dbe4f0"/>
+  </g>
+  <rect x="1072" y="122" width="324" height="62" rx="18" fill="#eff6ff"/>
+  <rect x="1072" y="166" width="324" height="18" fill="#eff6ff"/>
+  <line x1="1072" y1="184" x2="1396" y2="184" stroke="#bfdbfe"/>
+  <text x="1092" y="146" class="t-col" fill="#2563eb">04 · WEB CONSOLE (:8091)</text>
+  <text x="1092" y="170" class="t-ch">六大一体化应用工作台</text>
+
+  <!-- 6 Module Rows -->
+  <g>
+    <rect x="1090" y="204" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="218" width="32" height="32" rx="8" fill="url(#g-blue)"/>
+    <text x="1110" y="239" class="t-mono" fill="#ffffff">01</text>
+    <text x="1146" y="232" class="t-nt">采集工作台</text>
+    <text x="1146" y="253" class="t-ns">6 路视觉 · Revo2 五指触觉热力图</text>
+
+    <rect x="1090" y="286" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="300" width="32" height="32" rx="8" fill="#0ea5e9"/>
+    <text x="1110" y="321" class="t-mono" fill="#ffffff">02</text>
+    <text x="1146" y="314" class="t-nt">数据质检与导出</text>
+    <text x="1146" y="335" class="t-ns">轨迹回放 · 合格打标 · LeRobot 导出</text>
+
+    <rect x="1090" y="368" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="382" width="32" height="32" rx="8" fill="#6366f1"/>
+    <text x="1110" y="403" class="t-mono" fill="#ffffff">03</text>
+    <text x="1146" y="396" class="t-nt">策略训练监控</text>
+    <text x="1146" y="417" class="t-ns">Loss / EMA / VRAM 曲线 · 弹窗放大</text>
+
+    <rect x="1090" y="450" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="464" width="32" height="32" rx="8" fill="#8b5cf6"/>
+    <text x="1110" y="485" class="t-mono" fill="#ffffff">04</text>
+    <text x="1146" y="478" class="t-nt">在线真机推理</text>
+    <text x="1146" y="499" class="t-ns">预测 vs 实际曲线 · 评估记录归档</text>
+
+    <rect x="1090" y="532" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="546" width="32" height="32" rx="8" fill="#0d9488"/>
+    <text x="1110" y="567" class="t-mono" fill="#ffffff">05</text>
+    <text x="1146" y="560" class="t-nt">MuJoCo 仿真推演</text>
+    <text x="1146" y="581" class="t-ns">双臂双视角推演 · 离线策略验证</text>
+
+    <rect x="1090" y="614" width="288" height="70" rx="12" fill="#f8fafc" stroke="#dbe4f0"/>
+    <rect x="1102" y="628" width="32" height="32" rx="8" fill="#0f172a"/>
+    <text x="1110" y="649" class="t-mono" fill="#38bdf8">06</text>
+    <text x="1146" y="642" class="t-nt">设备标定与零力拖动</text>
+    <text x="1146" y="663" class="t-ns">3D 滑条设 Home · 手掰重力补偿</text>
+  </g>
+
+  <!-- ==================== CONNECTING ARROWS ==================== -->
+  <!-- Col 1 <-> Col 2 -->
+  <line x1="338" y1="256" x2="384" y2="256" stroke="#0284c7" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+  <line x1="338" y1="376" x2="384" y2="376" stroke="#0284c7" stroke-width="2" marker-end="url(#arr-b)"/>
+  <line x1="338" y1="496" x2="384" y2="496" stroke="#0d9488" stroke-width="2" marker-start="url(#arr-t)" marker-end="url(#arr-t)"/>
+  <line x1="338" y1="624" x2="384" y2="624" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <!-- Col 2 <-> Col 3 -->
+  <line x1="622" y1="260" x2="668" y2="260" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-t)"/>
+  <line x1="622" y1="382" x2="668" y2="382" stroke="#0284c7" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+  <line x1="622" y1="510" x2="668" y2="510" stroke="#0d9488" stroke-width="2" marker-end="url(#arr-t)"/>
+  <line x1="622" y1="632" x2="668" y2="632" stroke="#0284c7" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+
+  <!-- Col 3 <-> Col 4 -->
+  <line x1="1024" y1="256" x2="1070" y2="256" stroke="#0d9488" stroke-width="2" marker-start="url(#arr-t)" marker-end="url(#arr-t)"/>
+  <line x1="1024" y1="382" x2="1070" y2="382" stroke="#0284c7" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+  <line x1="1024" y1="510" x2="1070" y2="510" stroke="#0d9488" stroke-width="2" marker-start="url(#arr-t)" marker-end="url(#arr-t)"/>
+  <line x1="1024" y1="632" x2="1070" y2="632" stroke="#0284c7" stroke-width="2" marker-start="url(#arr-b)" marker-end="url(#arr-b)"/>
+
+  <!-- Bottom Feedback Loop Line -->
+  <path d="M 1234 708 L 1234 734 L 190 734 L 190 710" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr-b)"/>
+  <rect x="572" y="722" width="296" height="24" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="594" y="738" class="t-mono" fill="#1d4ed8">CLOSED-LOOP CONTROL · 感知 → 决策 → 执行</text>
+</svg>
