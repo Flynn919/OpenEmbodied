@@ -41,9 +41,12 @@
 
 ## 🏗 系统架构
 
-<p align="center">
-  <img src="assets/architecture.png" alt="OpenEmbodied 四层系统架构" width="100%" />
-</p>
+| 层级 | 核心组件 | 关键职责 |
+| :--- | :--- | :--- |
+| **L4 · 应用交互层** | Flask + HTML5 单页控制台 (`:8091`) | 01 采集工作台、02 数据质检、03 训练监控、04 真机推理、05 MuJoCo 仿真、06 标定与零力拖动 |
+| **L3 · 边缘计算与算法层** | Python 3.10 · PyTorch CUDA · MuJoCo 3.17 | 30Hz 多模态时间戳同步（HDF5 → LeRobot v2.1）、ACT/Diffusion/OpenVLA/π0.5 训练推理、~4ms EGL 3D 渲染 |
+| **L2 · 通信与中间件层** | ROS2 Humble DDS · SocketCAN · WebSocket | 4 路 1Mbps CAN（udev 硬件序列号绑定）、`/feedback/*` `/control/*` `/drag_mode_*`、Revo2 `:9090/ws` 触觉推流 |
+| **L1 · 物理感知与执行层** | 双 7-DOF NERO · 双主手示教器 · 3× RGB-D | 左右臂（`can0`/`can1`）、200Hz 主手（`can2`/`can3`）、平行夹爪 & Revo2 五指触觉灵巧手、Orbbec 深度相机 |
 
 ---
 
