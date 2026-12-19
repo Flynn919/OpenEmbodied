@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenEmbodied · 具身采训推仿一体平台</title>
+<style>
+  :root {
+    --font-ui: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'JetBrains Mono', 'Segoe UI', Consolas, 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+    --bg:#eef2f8; --sidebar:rgba(255,255,255,0.68); --card:rgba(255,255,255,0.64); --card2:rgba(248,250,253,0.88);
+    --border:rgba(15,30,60,0.09); --glass-edge:rgba(255,255,255,0.95);
+    --text:#0b1526; --muted:#5b6b84;
+    --accent:#0891b2; --accent-2:#2563eb; --cyan:#06b6d4;
+    --accent-grad:linear-gradient(135deg, #06b6d4 0%, #2563eb 100%);
+    --green:#059669; --red:#dc2626; --amber:#d97706;
+    --shadow:0 1px 0 rgba(255,255,255,0.9) inset, 0 0 0 1px rgba(15,30,60,0.05), 0 10px 30px -14px rgba(20,60,120,0.22);
+    --grid:rgba(15,40,80,0.045);
+    --log-ink:#1e293b;
+  }
+  html.dark {
+    --bg:#080d18; --sidebar:rgba(14,21,37,0.78); --card:rgba(18,26,44,0.66); --card2:rgba(13,20,36,0.90);
+    --border:rgba(150,180,230,0.14); --glass-edge:rgba(150,180,230,0.16);
+    --text:#e8eef8; --muted:#8fa0ba;
+    --accent:#22d3ee; --accent-2:#818cf8; --cyan:#22d3ee;
+    --green:#34d399; --red:#f87171; --amber:#fbbf24;
+    --shadow:0 1px 0 rgba(255,255,255,0.05) inset, 0 0 0 1px rgba(0,0,0,0.3), 0 14px 34px -16px rgba(0,0,0,0.75);
+    --grid:rgba(150,180,230,0.04);
+    --log-ink:#cbd5e1;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(8,145,178,.28); border-radius:3px; }
+  body {
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      radial-gradient(900px 620px at 8% -10%, rgba(56,189,248,0.26), transparent 60%),
+      radial-gradient(820px 620px at 105% 112%, rgba(129,140,248,0.22), transparent 60%);
+    background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+    color:var(--text); font-family:var(--font-ui); display:flex; height:100vh; overflow:hidden;
+  }
+  /* 左侧导航栏（robot_console 磨砂玻璃 + 编号 HUD 风格） */
+  .sidebar { width:184px; background:var(--sidebar); backdrop-filter:blur(22px) saturate(170%); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:12px 10px; flex-shrink:0; box-shadow:var(--shadow); }
+  .logo { font-size:15.5px; font-weight:800; letter-spacing:.3px; padding:4px 8px 10px; border-bottom:1px solid var(--border); margin-bottom:10px; }
+  .logo span { background:var(--accent-grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .nav-item { padding:8px 10px; border-radius:9px; cursor:pointer; font-size:12.5px; color:var(--muted); margin-bottom:4px; display:flex; align-items:center; gap:8px; transition:all .16s ease; border:1px solid transparent; }
+  .nav-item .nav-no { font-family:var(--font-mono); font-size:11px; opacity:.65; }
+  .nav-item:hover { background:rgba(8,145,178,.08); color:var(--text); }
+  .nav-item.active { background:var(--accent-grad); color:#fff; font-weight:600; box-shadow:0 8px 20px -8px rgba(8,145,178,.55); }
+  .nav-item.active .nav-no { opacity:.95; }
+  .sidebar-foot { margin-top:auto; font-size:11px; color:var(--muted); padding:10px; border-top:1px solid var(--border); line-height:1.6; }
+
+  /* 主区域 */
+  .main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { height:46px; background:var(--sidebar); backdrop-filter:blur(22px) saturate(170%); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 14px; flex-shrink:0; gap:8px; }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pill { font-size:11.5px; padding:3px 9px; border-radius:999px; background:var(--card2); border:1px solid var(--border); display:flex; align-items:center; gap:5px; box-shadow:0 1px 2px rgba(15,30,60,.04); white-space:nowrap; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .dot.ok { background:var(--green); box-shadow:0 0 8px var(--green); }
+  .content { flex:1; overflow-y:auto; padding:10px 14px; }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+
+  .work-grid { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(320px, 385px); gap:12px; align-items:start; }
+  .work-grid-ctrl { display:grid; grid-template-columns:370px minmax(0, 1fr); gap:16px; align-items:start; }
+  @media(max-width:1150px){ .work-grid, .work-grid-ctrl{ grid-template-columns:1fr; } }
+  .kv-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+  .card { background:var(--card); backdrop-filter:blur(22px) saturate(170%); border:1px solid var(--glass-edge); border-radius:14px; padding:11px 13px; margin-bottom:10px; box-shadow:var(--shadow); }
+  .card h3 { font-size:12px; color:var(--accent); margin-bottom:8px; text-transform:uppercase; letter-spacing:.6px; display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+  .charts-2x2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  @media(max-width:1100px){ .charts-2x2{ grid-template-columns:1fr; } }
+  .chart-panel { background:var(--card2); border:1px solid var(--border); border-radius:12px; padding:10px 12px; }
+  .chart-head { display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:6px; gap:8px; flex-wrap:wrap; }
+  .prog-wrap { width:100%; height:7px; background:rgba(15,30,60,.08); border-radius:999px; overflow:hidden; margin-bottom:12px; border:1px solid var(--border); }
+  .prog-bar { height:100%; width:0%; background:var(--accent-grad); transition:width .35s ease; }
+
+  /* 多路 RGB + Depth 网格 */
+  .cam-grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  @media(max-width:980px){ .cam-grid-3{ grid-template-columns:1fr; } }
+  .cam-pair { display:flex; flex-direction:column; gap:6px; background:var(--card2); padding:6px; border-radius:10px; border:1px solid var(--border); }
+  .cam-box { background:#000; border-radius:7px; overflow:hidden; position:relative; border:1px solid var(--border); }
+  .cam-box img { width:100%; max-height:calc((100vh - 155px) / 2); display:block; aspect-ratio:4/3; object-fit:contain; }
+  .cam-tag { position:absolute; top:5px; left:5px; background:rgba(8,13,24,.74); color:#f8fafc; backdrop-filter:blur(6px); padding:2px 6px; border-radius:5px; font-size:10.5px; font-weight:600; }
+
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:7px; align-items:end; }
+  label { display:block; font-size:11px; color:var(--muted); margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  input, select { width:100%; background:var(--card2); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:6px; font-size:12.5px; }
+  .btn-row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  button { border:none; border-radius:7px; padding:8px 10px; font-size:12px; font-weight:600; cursor:pointer; color:#fff; }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  .btn-start { background:var(--green); flex:1; }
+  .btn-stop { background:var(--red); flex:1; }
+  .btn-discard { background:var(--amber); }
+  .btn-blue { background:var(--accent); }
+  .rec-banner { display:flex; align-items:center; justify-content:space-between; background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:7px 10px; margin-top:8px; font-size:12.5px; }
+  .rec-badge { font-weight:800; font-size:14px; }
+  .rec-badge.RECORDING { color:var(--red); }
+  .rec-badge.IDLE { color:var(--green); }
+  .rec-badge.SAVING { color:var(--amber); }
+
+  .kv { background:var(--card2); padding:7px 9px; border-radius:6px; border:1px solid var(--border); margin-bottom:6px; font-family:var(--font-mono); font-size:11.5px; word-break:break-all; }
+  .kv-title { color:var(--muted); font-family:sans-serif; margin-bottom:4px; font-size:11px; }
+
+  /* 数据集管理 KPI & 表格 */
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; }
+  .kpi .val { font-size:24px; font-weight:800; margin-top:4px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-size:12px; }
+  .badge-ok { background:rgba(5,150,105,.14); color:var(--green); border:1px solid rgba(5,150,105,.3); padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+  .badge-bad { background:rgba(220,38,38,.14); color:var(--red); border:1px solid rgba(220,38,38,.3); padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+  .mini { padding:4px 9px; font-size:12px; border-radius:6px; background:#475569; color:#fff; }
+  .mini.del { background:#dc2626; }
+
+  /* 质检弹窗 */
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); align-items:center; justify-content:center; z-index:99; }
+  .modal.show { display:flex; }
+  .modal-box { background:var(--card); border:1px solid var(--border); border-radius:12px; width:min(900px,95vw); padding:18px; }
+  canvas { width:100%; height:auto; display:block; background:var(--card2); border:1px solid var(--border); border-radius:8px; }
+
+  /* === NERO_GLOBAL_POLISH_V2 === */
+  .work-grid-ctrl { grid-template-columns:358px minmax(0, 1fr); gap:12px; }
+  .form-row > div { min-width:0; }
+  .form-full { margin-bottom:7px; }
+  .dev-grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:1100px){ .dev-grid-2{ grid-template-columns:1fr; } }
+  .charts-2x2 { gap:8px; margin-bottom:8px; }
+  .chart-panel { padding:7px 10px; border-radius:10px; }
+  .chart-head { font-size:11px; margin-bottom:4px; }
+  .prog-wrap { height:6px; margin-bottom:8px; }
+  .kpi-row { gap:10px; margin-bottom:10px; }
+  .kpi {
+    padding:10px 14px; border-radius:12px; box-shadow:var(--shadow);
+    border-left:3px solid var(--accent); transition:transform .15s ease;
+  }
+  .kpi:nth-child(2) { border-left-color:var(--green); }
+  .kpi:nth-child(3) { border-left-color:var(--accent-2); }
+  .kpi:nth-child(4) { border-left-color:var(--amber); }
+  .kpi:hover { transform:translateY(-1px); }
+  .kpi .val { font-size:20px; font-variant-numeric:tabular-nums; margin-top:2px; }
+  table { font-size:12px; }
+  th, td { padding:7px 8px; }
+  thead th {
+    position:sticky; top:0; background:var(--card2); z-index:2;
+    font-size:11.5px; font-weight:700; letter-spacing:.3px;
+  }
+  tbody tr { transition:background .12s ease; }
+  tbody tr:hover { background:rgba(8,145,178,.06); }
+  button { transition:transform .1s ease, filter .15s ease, box-shadow .15s ease; }
+  button:not(:disabled):hover { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 4px 12px -4px rgba(15,30,60,.35); }
+  button:not(:disabled):active { transform:translateY(0); }
+  input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 2px rgba(8,145,178,.16); }
+  .table-scroll { max-height:calc(100vh - 215px); overflow-y:auto; border-radius:8px; }
+  .table-scroll-sm { max-height:175px; overflow-y:auto; border-radius:8px; }
+  #tab-train canvas { max-height:112px; }
+  #tab-train #train-log { height:108px !important; padding:7px 9px !important; }
+  #tab-infer #infer-canvas { max-height:128px; margin-bottom:8px !important; }
+  #tab-infer #inf-log { height:100px !important; padding:7px 9px !important; }
+  .eff-seg { display:inline-flex; align-items:center; background:var(--card2); border:1px solid var(--border); border-radius:8px; padding:2px; gap:2px; }
+  .eff-btn { border:none; background:transparent; color:var(--muted); font-size:11px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .eff-btn.active { background:var(--accent-grad); color:#fff; box-shadow:0 2px 6px rgba(8,145,178,.28); }
+  .eff-btn:disabled { opacity:.55; cursor:wait; }
+  .tac-wide { display:grid; grid-template-columns:148px 1.25fr 0.95fr; gap:12px; align-items:stretch; }
+  @media (max-width:1180px){ .tac-wide { grid-template-columns:1fr; } }
+  .tac-pane { background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; justify-content:center; min-width:0; }
+  .tac-row { display:grid; grid-template-columns:40px 1fr 54px 54px 52px; gap:6px; align-items:center; font-size:11px; font-family:var(--font-mono); white-space:nowrap; }
+  .jnt-row { display:grid; grid-template-columns:56px 1fr 38px; gap:6px; align-items:center; font-size:11px; font-family:var(--font-mono); white-space:nowrap; }
+  .tac-track { height:7px; background:rgba(148,163,184,.22); border-radius:99px; overflow:hidden; position:relative; }
+  .tac-fill { height:100%; border-radius:99px; transition:width .15s ease, background .15s ease; width:0%; }
+  #qc-modal .modal-box { padding:14px 16px; border-radius:14px; }
+  #qc-cams video, #qc-cams img { max-height:210px; object-fit:contain; }
+  #qc-canvas { max-height:128px; }
+  .sidebar-foot { font-size:10.5px; padding:8px; line-height:1.5; }
+
+
+  .badge-ok, .badge-bad { display:inline-block; white-space:nowrap; line-height:1.35; }
+  th { white-space:nowrap; }
+  .dev-grid-2 { grid-template-columns:1.25fr 1fr; }
+  #tab-devices td:nth-child(1), #tab-devices td:nth-child(2), #tab-devices td:nth-child(3) { white-space:nowrap; }
+
+  pre, code, .kv { font-family: var(--font-mono) !important; font-variant-numeric: tabular-nums; }
+
+  .chart-panel { cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease; }
+  .chart-panel:hover { border-color:var(--accent); box-shadow:0 4px 14px -6px rgba(8,145,178,.35); }
+  .chart-zoom-tag { font-size:10px; color:var(--accent); opacity:.82; margin-left:6px; font-weight:600; }
+  .cm-tab { padding:5px 11px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer; background:var(--card2); color:var(--muted); border:1px solid var(--border); }
+  .cm-tab.active { background:var(--accent-grad); color:#fff; border-color:transparent; }
+
+
+/* ===== Tab 06 初始位姿 3D 标定 ===== */
+.hp-grid{display:grid;grid-template-columns:minmax(380px,1.2fr) minmax(340px,1fr);gap:16px;align-items:start;}
+@media (max-width:1080px){.hp-grid{grid-template-columns:1fr;}}
+.hp-stage{position:relative;background:#0b1322;border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:grab;user-select:none;aspect-ratio:16/10;}
+.hp-stage:active{cursor:grabbing;}
+.hp-stage img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;}
+.hp-stage-hint{position:absolute;left:10px;bottom:8px;background:rgba(12,22,42,.78);color:#cbd5e1;font-size:11px;padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px);pointer-events:none;}
+.hp-stage-ms{position:absolute;right:10px;bottom:8px;background:rgba(12,22,42,.78);color:#38bdf8;font-family:var(--font-mono);font-size:11px;padding:3px 9px;border-radius:999px;pointer-events:none;}
+.hp-cam-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;}
+.hp-cam-btn{background:var(--card2);color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:4px 10px;font-size:11.5px;cursor:pointer;transition:.15s;}
+.hp-cam-btn:hover{border-color:var(--accent);color:var(--accent);}
+.hp-side-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.hp-seg{display:inline-flex;background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px;}
+.hp-seg button{border:none;background:transparent;color:var(--muted);padding:5px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;}
+.hp-seg button.active{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(14,165,233,.28);}
+.hp-sliders{display:flex;flex-direction:column;gap:7px;}
+.hp-row{display:grid;grid-template-columns:92px 1fr 72px;gap:8px;align-items:center;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:6px 10px;}
+.hp-jname{font-size:12px;font-weight:600;color:var(--ink);line-height:1.2;}
+.hp-jname small{display:block;font-size:10px;font-weight:400;color:var(--muted);font-family:var(--font-mono);}
+.hp-row input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer;margin:0;}
+.hp-num-wrap{display:flex;align-items:center;gap:2px;}
+.hp-row input[type="number"]{width:58px;padding:3px 5px;font-size:12px;font-family:var(--font-mono);text-align:right;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--ink);}
+.hp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.hp-actions button{flex:1;min-width:120px;}
+.hp-msg{margin-top:8px;font-size:12px;color:var(--accent);font-family:var(--font-mono);min-height:18px;}
+
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">Open<span>Embodied</span><div style="font-size:11px;color:var(--muted);font-weight:400;margin-top:3px;">具身采训推仿一体控制台</div></div>
+  <div class="nav-item active" onclick="switchTab('collect', this)"><span class="nav-no">01</span> 采集工作台</div>
+  <div class="nav-item" onclick="switchTab('datasets', this)"><span class="nav-no">02</span> 数据集管理</div>
+  <div class="nav-item" onclick="switchTab('train', this)"><span class="nav-no">03</span> 模型训练</div>
+  <div class="nav-item" onclick="switchTab('infer', this)"><span class="nav-no">04</span> 在线推理</div>
+  <div class="nav-item" onclick="switchTab('sim', this)"><span class="nav-no">05</span> 仿真推演</div>
+  <div class="nav-item" onclick="switchTab('devices', this)"><span class="nav-no">06</span> 设备与标定</div>
+  <div style="margin-top:12px;padding:8px 4px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);">
+    <span>界面主题</span>
+    <button class="mini" style="background:var(--accent);padding:4px 10px;" onclick="toggleTheme()" id="theme-btn">☀ 浅色 / 🌙 深色</button>
+  </div>
+  <div class="sidebar-foot">
+    快捷键:<br>
+    • <b>Space</b> 开始/保存<br>
+    • <b>Backspace</b> 丢弃<br>
+    • 示教器外侧键：开始 / 保存录制
+  </div>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <div style="font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;">
+      <span id="page-badge" style="font-family:var(--font-mono);font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(8,145,178,.12);color:var(--accent);">01</span>
+      <span id="page-title">采集工作台 · 30Hz 双臂双夹爪全模态</span>
+    </div>
+    <div class="pills">
+      <div class="pill"><span class="dot" id="d-left"></span>左臂 CAN1</div>
+      <div class="pill"><span class="dot" id="d-right"></span>右臂 CAN0</div>
+      <div class="pill"><span class="dot" id="d-hand"></span><span id="d-hand-label">Revo2 灵巧手</span></div>
+      <div class="pill"><span class="dot" id="d-cam"></span>RGB相机</div>
+      <div class="pill"><span class="dot" id="d-depth"></span>深度流</div>
+      <div class="pill" id="hud-clock" style="font-family:var(--font-mono);font-weight:600;color:var(--accent);">--:--:--</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- 1. 采集工作台 -->
+    <div id="tab-collect" class="tab-pane active">
+      <div class="work-grid">
+        <div>
+          <div class="card">
+            <h3>多视角同步视野（RGB + 深度伪彩 · 已启用180°倒装纠偏）</h3>
+            <div class="cam-grid-3">
+            {% for c in cameras %}
+            <div class="cam-pair">
+              <div class="cam-box">
+                <span class="cam-tag">{{ c }} · RGB</span>
+                <img id="live-rgb-{{ c }}" alt="{{ c }} RGB">
+              </div>
+              <div class="cam-box">
+                <span class="cam-tag">{{ c }} · Depth (0~2m)</span>
+                <img id="live-depth-{{ c }}" alt="{{ c }} Depth">
+              </div>
+            </div>
+            {% endfor %}
+            </div>
+          </div>
+
+          <!-- 左栏底部宽屏：Revo2 灵巧手与五指触觉感知可视化（填补相机下方留白，零挤压） -->
+          <div class="card" id="tactile-viz-box" style="margin-top:10px;">
+            <h3 style="margin-bottom:8px;">
+              <span>Revo2 灵巧手 · 五指触觉与关节实时感知</span>
+              <span style="display:flex;align-items:center;gap:10px;">
+                <span id="tac-peak-txt" style="font-size:11px;font-family:var(--font-mono);color:var(--accent);">峰值 0.00 N</span>
+                <span id="tac-live-badge" style="font-size:11px;font-weight:600;color:var(--muted);"></span>
+              </span>
+            </h3>
+            <div class="tac-wide">
+              <div class="tac-pane" style="align-items:center;padding:6px;">
+                <svg id="tac-hand-svg" viewBox="0 0 140 150" style="width:132px;height:140px;display:block;">
+                  <path d="M44,140 L40,92 Q38,78 48,72 L98,72 Q112,76 112,94 L108,140 Q76,146 44,140 Z" fill="rgba(8,145,178,0.08)" stroke="rgba(100,116,139,0.45)" stroke-width="1.6"/>
+                  <line x1="42" y1="102" x2="20" y2="72" stroke="rgba(100,116,139,0.48)" stroke-width="8" stroke-linecap="round"/>
+                  <line x1="52" y1="74" x2="46" y2="28" stroke="rgba(100,116,139,0.48)" stroke-width="7.5" stroke-linecap="round"/>
+                  <line x1="72" y1="72" x2="72" y2="18" stroke="rgba(100,116,139,0.48)" stroke-width="7.5" stroke-linecap="round"/>
+                  <line x1="91" y1="73" x2="96" y2="26" stroke="rgba(100,116,139,0.48)" stroke-width="7.5" stroke-linecap="round"/>
+                  <line x1="107" y1="80" x2="120" y2="44" stroke="rgba(100,116,139,0.48)" stroke-width="6.5" stroke-linecap="round"/>
+                  <g id="tac-node-0"><circle id="tac-ring-0" cx="20" cy="68" r="13.5" fill="none" stroke="transparent" stroke-width="2"/><circle id="tac-pad-0" cx="20" cy="68" r="10.2" fill="#e0f2fe" stroke="#0891b2" stroke-width="1.5"/><line id="tac-vec-0" x1="20" y1="68" x2="20" y2="68" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><text id="tac-lbl-0" x="20" y="71" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">0.0</text></g>
+                  <g id="tac-node-1"><circle id="tac-ring-1" cx="46" cy="24" r="13.5" fill="none" stroke="transparent" stroke-width="2"/><circle id="tac-pad-1" cx="46" cy="24" r="10.2" fill="#e0f2fe" stroke="#0891b2" stroke-width="1.5"/><line id="tac-vec-1" x1="46" y1="24" x2="46" y2="24" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><text id="tac-lbl-1" x="46" y="27" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">0.0</text></g>
+                  <g id="tac-node-2"><circle id="tac-ring-2" cx="72" cy="15" r="13.5" fill="none" stroke="transparent" stroke-width="2"/><circle id="tac-pad-2" cx="72" cy="15" r="10.2" fill="#e0f2fe" stroke="#0891b2" stroke-width="1.5"/><line id="tac-vec-2" x1="72" y1="15" x2="72" y2="15" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><text id="tac-lbl-2" x="72" y="18" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">0.0</text></g>
+                  <g id="tac-node-3"><circle id="tac-ring-3" cx="96" cy="23" r="13.5" fill="none" stroke="transparent" stroke-width="2"/><circle id="tac-pad-3" cx="96" cy="23" r="10.2" fill="#e0f2fe" stroke="#0891b2" stroke-width="1.5"/><line id="tac-vec-3" x1="96" y1="23" x2="96" y2="23" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><text id="tac-lbl-3" x="96" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">0.0</text></g>
+                  <g id="tac-node-4"><circle id="tac-ring-4" cx="120" cy="41" r="12.5" fill="none" stroke="transparent" stroke-width="2"/><circle id="tac-pad-4" cx="120" cy="41" r="9.6" fill="#e0f2fe" stroke="#0891b2" stroke-width="1.5"/><line id="tac-vec-4" x1="120" y1="41" x2="120" y2="41" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><text id="tac-lbl-4" x="120" y="44" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">0.0</text></g>
+                  <text x="74" y="110" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">五指总法向力</text>
+                  <text id="tac-sum-txt" x="74" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#0891b2">0.00 N</text>
+                </svg>
+              </div>
+              <div class="tac-pane" style="gap:6px;">
+                <div class="tac-row" style="color:var(--muted);font-size:10px;font-weight:700;padding-bottom:2px;border-bottom:1px solid var(--border);">
+                  <span>手指</span><span>法向力分布 (0~5N)</span><span style="text-align:right;">法向</span><span style="text-align:right;">切向</span><span style="text-align:right;">接近</span>
+                </div>
+                <div id="tac-bars" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+              <div class="tac-pane" style="gap:5px;">
+                <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:700;padding-bottom:2px;border-bottom:1px solid var(--border);">
+                  <span>6 通道手指关节</span><span style="font-family:var(--font-mono);">0 ~ 1000</span>
+                </div>
+                <div id="hand-joint-bars" style="display:flex;flex-direction:column;gap:5px;"></div>
+                <div id="s-hand" style="display:none;">-</div>
+                <div id="s-tac" style="display:none;">-</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <h3>
+              <span>采集任务配置与控制</span>
+              <span class="eff-seg" title="切换右臂末端执行器（同步切换遥操扳机与触觉采集）">
+                <button class="eff-btn" id="btn-eff-grip" onclick="switchRightEffector('agx_gripper')">平行夹爪</button>
+                <button class="eff-btn active" id="btn-eff-hand" onclick="switchRightEffector('revo2_ws')">Revo2 灵巧手</button>
+              </span>
+            </h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr 0.72fr;gap:7px;margin-bottom:7px;">
+              <div style="min-width:0;"><label>任务名称 (Task)</label><input id="task_name" value="pick_place"></div>
+              <div style="min-width:0;"><label>场景标签 (Scene)</label><input id="scene" value="tabletop"></div>
+              <div style="min-width:0;"><label>操作员</label><input id="operator" value="asus"></div>
+            </div>
+            <div class="form-full"><label>语言指令 (Instruction)</label><input id="instruction" value="grasp the object and place it on the tray"></div>
+            <div class="btn-grid-2">
+              <button class="btn-start" id="btn-start" onclick="startRec()">▶ 开始录制 (Space)</button>
+              <button class="btn-stop" id="btn-stop" onclick="stopRec(true)" disabled>■ 停止并保存 (Space)</button>
+              <button class="btn-discard" id="btn-discard" onclick="stopRec(false)" disabled>✕ 丢弃本次</button>
+              <button class="btn-blue" id="btn-home" onclick="resetHome()">↺ 一键复位 (Home)</button>
+              <button class="btn-blue" id="btn-teleop-l" style="background:var(--accent-grad);" onclick="toggleTeleop('left')">🎮 左臂遥操：已暂停（点击开启）</button>
+              <button class="btn-blue" id="btn-teleop-r" style="background:var(--accent-grad);" onclick="toggleTeleop('right')">🎮 右臂遥操：已暂停（点击开启）</button>
+            </div>
+            <div class="rec-banner">
+              <span class="rec-badge IDLE" id="rec-status">IDLE</span>
+              <span id="rec-stats">0 帧 · 0.0 s</span>
+              <span id="rec-msg" style="color:var(--muted);font-size:12px;">就绪</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>实时本体遥测</h3>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div class="kv" style="margin:0;"><div class="kv-title">左臂关节 (deg) &amp; 夹爪 (mm)</div><div id="s-left" style="font-size:11.5px;">-</div></div>
+              <div class="kv" style="margin:0;"><div class="kv-title" id="s-right-title">右臂关节 (deg) &amp; 末端</div><div id="s-right" style="font-size:11.5px;">-</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 数据集管理 -->
+    <div id="tab-datasets" class="tab-pane">
+      <div class="kpi-row">
+        <div class="kpi"><div style="color:var(--muted);font-size:12px;">总任务 / Episode</div><div class="val" id="k-total">0 / 0</div></div>
+        <div class="kpi"><div style="color:var(--muted);font-size:12px;">合格数 (Valid)</div><div class="val" style="color:var(--green);" id="k-valid">0</div></div>
+        <div class="kpi"><div style="color:var(--muted);font-size:12px;">总时长 (分钟)</div><div class="val" id="k-dur">0.0</div></div>
+        <div class="kpi"><div style="color:var(--muted);font-size:12px;">数据占用 (GB)</div><div class="val" id="k-gb">0.00</div></div>
+      </div>
+      <div class="card">
+        <h3>
+          <span>按任务管理 (Tasks &amp; Episodes)</span>
+          <button class="btn-blue mini" onclick="exportLeRobot('')">全部导出 LeRobot v2.1</button>
+        </h3>
+        <div id="tasks-container" class="table-scroll"></div>
+      </div>
+    </div>
+
+    <!-- 3. 模型训练 -->
+    <div id="tab-train" class="tab-pane">
+      <div class="work-grid-ctrl">
+        <div class="card">
+          <h3>训练任务配置 (ACT / π0.5 / OpenVLA)</h3>
+          <div class="form-full"><label>策略算法 (Policy)</label>
+            <select id="tr-algo" onchange="onAlgoChange()">
+              <option value="act">ACT · 双臂双夹爪首选 (快训高帧率)</option>
+              <option value="pi05">π0.5 · Pi0.5 Flow-Matching VLA</option>
+              <option value="openvla">OpenVLA-7B · LoRA 微调</option>
+            </select>
+          </div>
+          <div class="form-full"><label>训练数据集 (Task)</label><select id="tr-task"></select></div>
+          <div class="form-row">
+            <div><label>实验名称 (Run Name)</label><input id="tr-run" placeholder="留空自动生成"></div>
+            <div><label>输入相机 (逗号分隔)</label><input id="tr-cams" value="cam_0,cam_1,cam_2"></div>
+          </div>
+          <div class="form-row">
+            <div><label>训练步数 (Steps)</label><input id="tr-steps" type="number" value="500"></div>
+            <div><label>Batch Size</label><input id="tr-bs" type="number" value="8"></div>
+          </div>
+          <div class="form-row">
+            <div><label>Action Chunk</label><input id="tr-chunk" type="number" value="30"></div>
+            <div><label>学习率 (LR)</label><input id="tr-lr" value="0.0001"></div>
+          </div>
+          <div><label>预训练底座 (π0.5 / OpenVLA)</label><input id="tr-base" placeholder="ACT留空 | π0.5默认 lerobot/pi05_base"></div>
+          <div class="btn-row">
+            <button class="btn-start" id="btn-tr-start" onclick="startTrain()">▶ 启动训练</button>
+            <button class="btn-stop" id="btn-tr-stop" onclick="stopTrain()">■ 停止并保存</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>实时训练监控 &amp; 多维指标面板 <span id="tr-gpu" style="font-size:11px;color:var(--green);font-family:var(--font-mono);">GPU: -</span></h3>
+          <div class="rec-banner" style="margin-top:0;margin-bottom:8px;">
+            <span class="rec-badge" id="tr-status">IDLE</span>
+            <span id="tr-prog" style="font-family:var(--font-mono);font-size:12.5px;">0 / 0 · Loss: -</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-bar" id="tr-progbar"></div></div>
+          <div id="tr-hover" style="font-size:11px;color:var(--cyan);font-family:var(--font-mono);min-height:16px;margin-bottom:6px;">移动鼠标到曲线上可查看精确数值</div>
+          <div class="charts-2x2">
+            <div class="chart-panel" onclick="openChartModal('loss')" title="点击查看详细大图">
+              <div class="chart-head"><b>Total Loss &amp; 平滑 EMA <span class="chart-zoom-tag">🔍 详细</span></b><span style="color:var(--muted);"><b style="color:#38bdf8;">━</b> Loss &nbsp;<b style="color:#10b981;">━</b> EMA</span></div>
+              <canvas id="train-canvas" width="460" height="155" style="margin-top:0;"></canvas>
+            </div>
+            <div class="chart-panel" onclick="openChartModal('l1kl')" title="点击查看详细大图">
+              <div class="chart-head"><b>Action L1 &amp; CVAE KL 散度 <span class="chart-zoom-tag">🔍 详细</span></b><span style="color:var(--muted);"><b style="color:#f59e0b;">━</b> L1 &nbsp;<b style="color:#a855f7;">━</b> KL</span></div>
+              <canvas id="train-canvas-l1kl" width="460" height="155" style="margin-top:0;"></canvas>
+            </div>
+            <div class="chart-panel" onclick="openChartModal('grad')" title="点击查看详细大图">
+              <div class="chart-head"><b>梯度范数 (Grad Norm) &amp; LR <span class="chart-zoom-tag">🔍 详细</span></b><span style="color:var(--muted);"><b style="color:#06b6d4;">━</b> Grad &nbsp;<b style="color:#ec4899;">━</b> LR</span></div>
+              <canvas id="train-canvas-grad" width="460" height="155" style="margin-top:0;"></canvas>
+            </div>
+            <div class="chart-panel" onclick="openChartModal('sys')" title="点击查看详细大图">
+              <div class="chart-head"><b>训练吞吐 (Steps/s) &amp; 显存 <span class="chart-zoom-tag">🔍 详细</span></b><span style="color:var(--muted);"><b style="color:#22c55e;">━</b> Steps/s &nbsp;<b style="color:#fb923c;">━</b> VRAM</span></div>
+              <canvas id="train-canvas-sys" width="460" height="155" style="margin-top:0;"></canvas>
+            </div>
+          </div>
+          <pre id="train-log" style="margin-top:4px;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px;height:175px;overflow:auto;font-size:11px;line-height:1.45;color:var(--log-ink);white-space:pre;">暂无训练日志</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>模型权重库 (Checkpoints)</h3>
+        <div class="table-scroll-sm"><table>
+          <thead><tr><th>Run Name</th><th>算法</th><th>任务</th><th>进度</th><th>Loss</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="tr-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- 4. 在线推理与真机部署 -->
+    <div id="tab-infer" class="tab-pane">
+      <div class="work-grid-ctrl">
+        <div class="card">
+          <h3>策略加载与真机控制</h3>
+          <div class="form-full"><label>模型权重 (Checkpoint)</label><select id="inf-ckpt"></select></div>
+          <div class="form-row">
+            <div><label>运行模式</label>
+              <select id="inf-mode">
+                <option value="dry_run">Dry-Run 影子试跑</option>
+                <option value="rollout">Rollout 真机闭环</option>
+              </select>
+            </div>
+            <div><label>控制频率 (Hz)</label><input id="inf-hz" type="number" value="30"></div>
+          </div>
+          <div class="form-row">
+            <div><label>重规划步数 (Horizon)</label><input id="inf-horizon" type="number" value="10"></div>
+            <div><label>单步限幅 (rad/step)</label><input id="inf-clamp" value="0.05"></div>
+          </div>
+          <div class="form-full"><label>任务指令 (VLA 选填)</label><input id="inf-inst" placeholder="如 pick up the box"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;">
+            <button class="btn-start" id="btn-inf-start" onclick="startInfer()" style="white-space:nowrap;padding:10px 8px;">▶ 启动推理</button>
+            <button class="btn-stop" id="btn-inf-stop" onclick="stopInfer()" style="white-space:nowrap;padding:10px 8px;">🛑 急停停止</button>
+            <button class="btn-blue" onclick="resetHome()" style="white-space:nowrap;padding:10px 8px;">↺ 一键复位</button>
+          </div>
+          <div class="btn-row" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
+            <span style="font-size:12px;color:var(--muted);align-self:center;">真机测试打标：</span>
+            <button class="mini" style="background:#15803d;" onclick="recordEval('success')">✓ 本次成功</button>
+            <button class="mini del" onclick="recordEval('fail')">✕ 本次失败</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            <span>实时推理遥测</span>
+            <span style="display:flex;align-items:center;gap:8px;">
+              <span id="inf-lat" style="font-size:11px;color:var(--accent);">延迟: - ms</span>
+              <button class="mini" style="background:#334155;padding:3px 9px;font-size:11px;" onclick="openInferLogModal()">📋 完整日志</button>
+            </span>
+          </h3>
+          <div class="rec-banner" style="margin-top:0;margin-bottom:10px;">
+            <span class="rec-badge" id="inf-status">IDLE</span>
+            <span id="inf-meta" style="font-family:var(--font-mono);">step: 0</span>
+          </div>
+          <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap;">
+            <span><b style="color:#f59e0b;">━</b> 右J4预测</span>
+            <span><b style="color:#22c55e;">━</b> 右J4实际</span>
+            <span><b style="color:#3b82f6;">━</b> 左J4预测</span>
+            <span><b style="color:#a855f7;">━</b> 灵巧手食指(0~100°)</span>
+          </div>
+          <canvas id="infer-canvas" width="680" height="165" style="margin-top:0;margin-bottom:10px;"></canvas>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div class="kv" style="margin:0;"><div class="kv-title">左臂预测 (deg) &amp; 夹爪</div><div id="inf-left">-</div></div>
+            <div class="kv" style="margin:0;"><div class="kv-title">右臂预测 (deg) &amp; 夹爪</div><div id="inf-right">-</div></div>
+            <div class="kv" style="margin:0;"><div class="kv-title">右臂末端 / 夹爪执行器</div><div id="inf-hand">-</div></div>
+          </div>
+          <pre id="inf-log" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px;height:130px;overflow:auto;font-size:11px;line-height:1.45;color:var(--log-ink);white-space:pre;">暂无推理日志</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>真机评估记录 (Eval History)</h3>
+        <div class="table-scroll-sm"><table>
+          <thead><tr><th>时间</th><th>模型</th><th>模式</th><th>结果</th><th>备注</th></tr></thead>
+          <tbody id="eval-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- 5. 仿真推演 -->
+    <div id="tab-sim" class="tab-pane">
+      <div class="work-grid-ctrl">
+        <div class="card">
+          <h3>策略仿真推演配置 (MuJoCo 3D)</h3>
+          <div class="form-full"><label>模型权重 (Checkpoint)</label><select id="sim-ckpt"></select></div>
+          <div class="form-full"><label>推演模式</label>
+            <select id="sim-mode">
+              <option value="policy_sim">闭环物理仿真推演 (Policy → MuJoCo)</option>
+              <option value="dataset_eval">采集轨迹开环对比推演 (Policy vs GT)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div><label>右臂仿真末端</label>
+              <select id="sim-right-eff">
+                <option value="revo2">Revo2 五指灵巧手</option>
+                <option value="gripper">平行夹爪</option>
+              </select>
+            </div>
+            <div><label>曲线监控通道</label>
+              <select id="sim-side">
+                <option value="right">右臂曲线</option>
+                <option value="left">左臂曲线</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-full"><label>物体初始位置</label>
+            <select id="sim-rand">
+              <option value="1">随机扰动 (±4cm)</option>
+              <option value="0">固定标准位置</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div><label>推演步数 (Steps)</label><input id="sim-steps" type="number" value="150"></div>
+            <div><label>重规划步数 (Horizon)</label><input id="sim-horizon" type="number" value="10"></div>
+          </div>
+          <div class="form-row">
+            <div><label>单步限幅 (rad)</label><input id="sim-clamp" value="0.06"></div>
+            <div><label>随机种子 (Seed)</label><input id="sim-seed" type="number" value="42"></div>
+          </div>
+          <div class="form-full"><label>任务指令 (VLA 选填)</label><input id="sim-inst" placeholder="如 pick up the cube to tray"></div>
+          <div class="btn-row">
+            <button class="btn-start" id="btn-sim-start" onclick="startSim()">▶ 启动仿真推演</button>
+            <button class="btn-stop" id="btn-sim-stop" onclick="stopSim()">■ 停止推演</button>
+          </div>
+          <div class="rec-banner">
+            <span class="rec-badge IDLE" id="sim-status">IDLE</span>
+            <span id="sim-step" style="font-family:var(--font-mono);">0 / 150</span>
+            <span id="sim-lat" style="font-family:var(--font-mono);color:var(--accent);">- ms</span>
+          </div>
+          <div class="prog-wrap" style="margin-top:8px;margin-bottom:0;"><div class="prog-bar" id="sim-progbar"></div></div>
+        </div>
+
+        <div class="card">
+          <h3><span>MuJoCo 3D 双视角实时推演视窗</span><span id="sim-msg" style="font-size:11px;color:var(--muted);font-weight:500;">选择远端模型权重后点击「启动仿真推演」</span></h3>
+          <div class="cam-box" style="margin-bottom:8px;background:#0f172a;min-height:220px;display:flex;align-items:center;justify-content:center;">
+            <img id="sim-frame" alt="MuJoCo 仿真画面" style="width:100%;max-height:calc(100vh - 410px);min-height:210px;object-fit:contain;display:none;">
+            <div id="sim-placeholder" style="color:#94a3b8;font-size:12.5px;text-align:center;padding:30px;">点击左侧「▶ 启动仿真推演」，将在远端 GPU 上加载模型并实时渲染 MuJoCo 3D 物理推演画面</div>
+          </div>
+          <div style="display:flex;gap:12px;font-size:11px;color:var(--muted);margin-bottom:4px;flex-wrap:wrap;">
+            <span><b style="color:#f59e0b;">━</b> 预测 J4</span>
+            <span><b style="color:#10b981;">━</b> 仿真实际 J4</span>
+            <span><b style="color:#38bdf8;">━</b> 预测 J2</span>
+            <span><b style="color:#a855f7;">━</b> 演示真值 J4 (对比模式)</span>
+          </div>
+          <canvas id="sim-canvas" width="760" height="108" style="max-height:108px;margin-bottom:8px;"></canvas>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr 0.9fr;gap:8px;margin-bottom:8px;">
+            <div class="kv" style="margin:0;"><div class="kv-title">仿真关节角 (deg)</div><div id="sim-qpos">-</div></div>
+            <div class="kv" style="margin:0;"><div class="kv-title">夹爪 &amp; 物体距托盘</div><div id="sim-obj">-</div></div>
+            <div class="kv" style="margin:0;"><div class="kv-title">推演判定 / MAE</div><div id="sim-eval">-</div></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:11px;font-weight:700;color:var(--muted);">仿真推演日志（点击可展开全屏查看）</span>
+            <button class="mini" style="background:#334155;padding:2px 9px;font-size:11px;" onclick="openSimLogModal()">📋 完整日志</button>
+          </div>
+          <pre id="sim-log" onclick="openSimLogModal()" title="点击查看完整仿真日志" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;height:112px;overflow:auto;font-size:11.5px;line-height:1.48;color:var(--log-ink);white-space:pre-wrap;word-break:break-word;cursor:pointer;">暂无仿真日志</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. 设备与标定 -->
+    <div id="tab-devices" class="tab-pane">
+      <div class="card" style="margin-bottom:14px;">
+        <h3>
+          <span>机械臂初始位姿标定（MuJoCo 3D 模型实时预览 + 关节滑条）</span>
+          <span style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono);">保存后自动作用于双臂「一键复位 (Home)」</span>
+        </h3>
+        <div class="hp-grid">
+          <div>
+            <div class="hp-stage" id="hp-stage">
+              <img id="hp-3d-img" alt="MuJoCo 3D 双臂初始位姿预览">
+              <div class="hp-stage-hint">🖱 左键拖拽旋转视角 · 滚轮缩放 · 实时同步当前末端执行器</div>
+              <div class="hp-stage-ms" id="hp-render-ms">等待渲染</div>
+            </div>
+            <div class="hp-cam-bar">
+              <span style="font-size:11.5px;color:var(--muted);">快捷视角:</span>
+              <button class="hp-cam-btn" onclick="hpSetCam(135,-24,1.48,[0,0.02,0.30])">等轴测</button>
+              <button class="hp-cam-btn" onclick="hpSetCam(90,-15,1.45,[0,0.02,0.32])">正视</button>
+              <button class="hp-cam-btn" onclick="hpSetCam(90,-82,1.40,[0,0.05,0.20])">俯视</button>
+              <button class="hp-cam-btn" onclick="hpSetCam(155,-18,0.95,[0.25,0.05,0.32])">右臂特写</button>
+              <button class="hp-cam-btn" onclick="hpSetCam(25,-18,0.95,[-0.25,0.05,0.32])">左臂特写</button>
+            </div>
+          </div>
+          <div>
+            <div class="hp-side-bar">
+              <div class="hp-seg">
+                <button id="hp-tab-right" class="active" onclick="hpSelectSide('right')">右臂 (J1–J7)</button>
+                <button id="hp-tab-left" onclick="hpSelectSide('left')">左臂 (J1–J7)</button>
+              </div>
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);cursor:pointer;margin:0;">
+                <input type="checkbox" id="hp-mirror" style="width:auto;"> 左右对称镜像联动
+              </label>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:rgba(14,165,233,.07);border:1px solid rgba(14,165,233,.32);border-radius:9px;padding:7px 10px;margin-bottom:9px;">
+              <span style="font-size:11.5px;font-weight:600;color:#0369a1;">🪶 零力拖动:</span>
+              <button class="mini" style="background:#0ea5e9;color:#fff;border-color:#0284c7;" onclick="hpDragMode(true)">✋ 开启零力拖动（重力补偿）</button>
+              <button class="mini" style="background:#059669;color:#fff;border-color:#047857;" onclick="hpDragMode(false)">🔒 退出拖动并锁定位姿</button>
+              <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--ink);cursor:pointer;margin:0 0 0 auto;">
+                <input type="checkbox" id="hp-live-follow" onchange="hpToggleFollow(this.checked)" style="width:auto;"> 📡 实时跟随真机
+              </label>
+            </div>
+            <div class="hp-sliders" id="hp-sliders"></div>
+            <div class="hp-actions">
+              <button class="mini" onclick="hpReadCurrent()">📥 读取当前真机位姿</button>
+              <button class="mini" onclick="hpResetDefault()">↺ 恢复出厂默认</button>
+              <button class="mini btn-blue" onclick="hpSave(false)">💾 保存为初始位姿</button>
+              <button class="mini" style="background:#059669;color:#fff;border-color:#059669;" onclick="hpSave(true)">▶ 保存并立即复位真机</button>
+            </div>
+            <div class="hp-msg" id="hp-msg">拖动左侧或右侧 7 个关节滑条即可实时在 3D 模型中预览初始位姿</div>
+          </div>
+        </div>
+      </div>
+      <div class="dev-grid-2">
+        <div class="card">
+          <h3><span>机械臂与末端夹爪（双臂双夹爪）</span><button class="mini btn-blue" onclick="resetHome()">↺ 双臂一键复位</button></h3>
+          <table>
+            <thead><tr><th>设备</th><th>接口 / 类型</th><th>状态</th><th>实时反馈</th></tr></thead>
+            <tbody id="arm-dev-tbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3><span>示教器与 CAN 总线（udev 固定绑定）</span><span style="font-size:11px;color:var(--muted);font-family:var(--font-mono);">1 Mbps · 序列号固定绑定</span></h3>
+          <table>
+            <thead><tr><th>设备</th><th>接口 / 序列号</th><th>遥操状态</th><th>操作</th></tr></thead>
+            <tbody id="can-dev-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3><span>多视角深度相机与倒装纠偏（RGB-D 深度相机）</span><span style="font-size:11px;color:var(--muted);">按 USB 序列号绑定 RGB + Depth</span></h3>
+        <table>
+          <thead><tr><th>相机名称</th><th>设备节点</th><th>RGB 状态 / FPS</th><th>深度流状态</th><th>画面方向</th></tr></thead>
+          <tbody id="dev-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- 训练曲线详细大图弹窗 -->
+<div class="modal" id="chart-detail-modal" onclick="if(event.target===this)closeChartModal()">
+  <div class="modal-box" style="width:min(1060px,95vw);max-height:92vh;overflow:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <b style="font-size:14.5px;color:var(--accent);">训练曲线详细视图</b>
+        <button class="cm-tab" id="cmt-loss" onclick="selectChartModal('loss')">Total Loss &amp; EMA</button>
+        <button class="cm-tab" id="cmt-l1kl" onclick="selectChartModal('l1kl')">Action L1 &amp; KL</button>
+        <button class="cm-tab" id="cmt-grad" onclick="selectChartModal('grad')">Grad Norm &amp; LR</button>
+        <button class="cm-tab" id="cmt-sys" onclick="selectChartModal('sys')">Steps/s &amp; VRAM</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:12px;">
+          <input type="checkbox" id="cm-log-y" onchange="renderChartModal()" style="width:auto;"> 对数纵轴 (Log)
+        </label>
+        <button class="mini del" onclick="closeChartModal()">关闭</button>
+      </div>
+    </div>
+    <div id="cm-hover" style="font-family:var(--font-mono);font-size:12px;color:var(--accent);margin-bottom:6px;min-height:18px;">移动鼠标到曲线上查看精确十字准线数值（实时自动刷新）</div>
+    <canvas id="cm-canvas" width="1000" height="380" style="width:100%;max-height:54vh;cursor:crosshair;"></canvas>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;">
+      <div class="kv" style="margin:0;"><div class="kv-title">最新值 (Latest)</div><div id="cm-s-latest">-</div></div>
+      <div class="kv" style="margin:0;"><div class="kv-title">最小值 (Min)</div><div id="cm-s-min">-</div></div>
+      <div class="kv" style="margin:0;"><div class="kv-title">最大值 (Max)</div><div id="cm-s-max">-</div></div>
+      <div class="kv" style="margin:0;"><div class="kv-title">近 20 点均值 (Avg)</div><div id="cm-s-avg">-</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 训练曲线与日志查看弹窗 -->
+<div class="modal" id="ckpt-log-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="width:min(960px,95vw);max-height:92vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <b id="ckpt-log-title" style="font-size:14.5px;color:var(--accent);">训练曲线与日志</b>
+      <button class="mini del" onclick="document.getElementById('ckpt-log-modal').classList.remove('show')">关闭</button>
+    </div>
+    <div id="ckpt-curve-wrap" style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:4px;flex-wrap:wrap;gap:8px;">
+        <span><b>训练 Loss &amp; 平滑 EMA 曲线</b> &nbsp;<b style="color:#38bdf8;">━</b> Loss &nbsp;<b style="color:#10b981;">━</b> EMA</span>
+        <span id="ckpt-curve-stats" style="font-family:var(--font-mono);color:var(--accent);">-</span>
+      </div>
+      <canvas id="ckpt-log-canvas" width="900" height="190" style="width:100%;max-height:190px;"></canvas>
+    </div>
+    <pre id="ckpt-log-body" style="flex:1;min-height:180px;max-height:38vh;overflow:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:11.5px;line-height:1.5;color:var(--log-ink);white-space:pre-wrap;word-break:break-word;">加载中...</pre>
+  </div>
+</div>
+
+<!-- 仿真推演日志查看弹窗 -->
+<div class="modal" id="sim-log-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="width:min(980px,95vw);max-height:90vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap;">
+      <div>
+        <b>MuJoCo 仿真推演完整日志</b>
+        <span id="sim-log-meta" style="margin-left:10px;font-size:12px;font-family:var(--font-mono);color:var(--accent);">-</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="mini" style="background:#0284c7;" onclick="loadSimStatus()">↻ 刷新</button>
+        <button class="mini del" onclick="document.getElementById('sim-log-modal').classList.remove('show')">关闭</button>
+      </div>
+    </div>
+    <pre id="sim-log-modal-body" style="flex:1;min-height:260px;max-height:70vh;overflow:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.55;color:var(--log-ink);white-space:pre-wrap;word-break:break-word;">暂无仿真日志</pre>
+  </div>
+</div>
+
+<!-- 推理日志查看弹窗 -->
+<div class="modal" id="inf-log-modal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="width:min(980px,95vw);max-height:90vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap;">
+      <div>
+        <b id="inf-log-title">在线推理完整日志</b>
+        <span id="inf-log-meta" style="margin-left:10px;font-size:12px;font-family:var(--font-mono);color:var(--accent);">-</span>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="mini" style="background:#0284c7;" onclick="loadInferStatus()">↻ 刷新</button>
+        <button class="mini del" onclick="document.getElementById('inf-log-modal').classList.remove('show')">关闭</button>
+      </div>
+    </div>
+    <pre id="inf-log-modal-body" style="flex:1;min-height:260px;max-height:70vh;overflow:auto;background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.55;color:var(--log-ink);white-space:pre-wrap;word-break:break-word;">暂无推理日志</pre>
+  </div>
+</div>
+
+<!-- 质检弹窗（多路同步拖动播放器 + 灵巧手/触觉/关节曲线） -->
+<div class="modal" id="qc-modal">
+  <div class="modal-box" style="width:min(1120px,96vw);max-height:94vh;overflow:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <b id="qc-title">Episode 质检</b>
+      <button class="mini del" onclick="closeQC()">关闭</button>
+    </div>
+    <div id="qc-cams" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:12px;background:var(--card2);padding:10px 14px;border-radius:8px;border:1px solid var(--border);">
+      <button class="mini btn-blue" id="qc-play-btn" onclick="toggleQCPlay()" style="min-width:68px;">▶ 播放</button>
+      <input type="range" id="qc-slider" min="0" max="1" value="0" oninput="seekQC(parseInt(this.value))" style="flex:1;padding:0;">
+      <span id="qc-frame-lbl" style="font-family:var(--font-mono);font-size:12px;min-width:110px;text-align:right;">0 / 0 (0.0s)</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;">
+      <div class="kv" style="margin:0;"><div class="kv-title">灵巧手 6 指反馈 (0~1000)</div><div id="qc-hand-fb">-</div></div>
+      <div class="kv" style="margin:0;"><div class="kv-title">灵巧手下发目标 &amp; 左夹爪</div><div id="qc-hand-cmd">-</div></div>
+      <div class="kv" style="margin:0;"><div class="kv-title">五指法向触觉力 (N)</div><div id="qc-tactile">-</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;">轨迹波形（蓝: 左J4 / 绿: 右J4 / 黄: 右J4目标 / 紫: 灵巧手食指 · 点击波形可跳转）</div>
+    <canvas id="qc-canvas" width="1040" height="160" style="cursor:pointer;"></canvas>
+  </div>
+</div>
+
+<script>
+let curStatus = "IDLE";
+const TAB_META = {
+  collect: ["01", "采集工作台 · 30Hz 双臂双夹爪全模态"],
+  datasets: ["02", "数据集管理 · Tasks & LeRobot v2.1"],
+  train: ["03", "模型训练 · ACT / π0.5 / OpenVLA"],
+  infer: ["04", "在线推理 · Dry-Run & 真机闭环"],
+  sim: ["05", "仿真推演 · MuJoCo 3D 策略闭环推演"],
+  devices: ["06", "设备与标定 · 机械臂 / 示教器 / 相机状态"]
+};
+function toggleTheme(){
+  const isDark = document.documentElement.classList.toggle("dark");
+  localStorage.setItem("nero_theme", isDark ? "dark" : "light");
+}
+if(localStorage.getItem("nero_theme") === "dark") document.documentElement.classList.add("dark");
+setInterval(()=>{
+  const el = document.getElementById("hud-clock");
+  if(el) el.textContent = new Date().toLocaleTimeString("en-GB", {hour12:false});
+}, 1000);
+
+function switchTab(id, el){
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  el.classList.add("active");
+  const meta = TAB_META[id];
+  if(meta){
+    document.getElementById("page-badge").textContent = meta[0];
+    document.getElementById("page-title").textContent = meta[1];
+  }
+  if(id==="datasets") loadEpisodes();
+  if(id==="train"){ loadTasksForTrain(); loadTrainStatus(); }
+  if(id==="infer"){ loadTrainStatus(); loadInferStatus(); }
+  if(id==="devices"){ hpInit(); }
+}
+
+async function pollStatus(){
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    curStatus = d.status;
+    document.getElementById("d-left").className = "dot" + (d.health.left_arm ? " ok" : "");
+    document.getElementById("d-right").className = "dot" + (d.health.right_arm ? " ok" : "");
+    const eff = d.right_effector || "revo2_ws";
+    const isHand = eff === "revo2_ws";
+    const dhLbl = document.getElementById("d-hand-label");
+    if (dhLbl) dhLbl.textContent = isHand ? "Revo2 灵巧手" : "右臂夹爪";
+    document.getElementById("d-hand").className = "dot" + ((isHand ? d.health.right_hand : d.health.right_gripper) ? " ok" : "");
+    const bGrip = document.getElementById("btn-eff-grip");
+    const bHand = document.getElementById("btn-eff-hand");
+    if (bGrip && bHand) {
+      bGrip.classList.toggle("active", !isHand);
+      bHand.classList.toggle("active", isHand);
+    }
+    const pTitle = document.getElementById("page-title");
+    if (pTitle && document.getElementById("tab-collect").classList.contains("active")) {
+      pTitle.textContent = isHand ? "采集工作台 · 30Hz 双臂灵巧手 + 触觉全模态" : "采集工作台 · 30Hz 双臂双夹爪全模态";
+    }
+    const cams = Object.entries(d.health.cameras || {});
+    document.getElementById("d-cam").className = "dot" + (cams.some(([,c])=>c.online) ? " ok" : "");
+    document.getElementById("d-depth").className = "dot" + (cams.some(([,c])=>c.depth_online) ? " ok" : "");
+
+    const badge = document.getElementById("rec-status");
+    badge.textContent = d.status;
+    badge.className = "rec-badge " + d.status;
+    document.getElementById("rec-stats").textContent = `${d.frames} 帧 · ${d.duration.toFixed(1)} s`;
+    document.getElementById("rec-msg").textContent = d.last_msg;
+    document.getElementById("btn-start").disabled = d.status !== "IDLE";
+    document.getElementById("btn-stop").disabled = d.status !== "RECORDING";
+    document.getElementById("btn-discard").disabled = d.status !== "RECORDING";
+    const trBtn = document.getElementById("btn-teleop-r");
+    const tlBtn = document.getElementById("btn-teleop-l");
+    if(trBtn && d.teleop){
+      trBtn.textContent = d.teleop.right ? "🟢 右臂遥操：已开启（点击暂停）" : "🎮 右臂遥操：已暂停（点击开启）";
+      trBtn.style.background = d.teleop.right ? "var(--green)" : "var(--accent-grad)";
+    }
+    if(tlBtn && d.teleop){
+      tlBtn.textContent = d.teleop.left ? "🟢 左臂遥操：已开启（点击暂停）" : "🎮 左臂遥操：已暂停（点击开启）";
+      tlBtn.style.background = d.teleop.left ? "var(--green)" : "var(--accent-grad)";
+    }
+
+    document.getElementById("s-left").textContent = `[${d.state.left_deg.join(", ")}] | 爪: ${d.state.left_gripper_mm} mm`;
+    const srTitle = document.getElementById("s-right-title");
+    if (srTitle) srTitle.textContent = isHand ? "右臂关节 (deg) · Revo2 灵巧手" : "右臂关节 (deg) & 夹爪 (mm)";
+    document.getElementById("s-right").textContent = isHand
+      ? `[${d.state.right_deg.join(", ")}]`
+      : `[${d.state.right_deg.join(", ")}] | 爪: ${d.state.right_gripper_mm ?? "-"} mm`;
+    document.getElementById("s-hand").textContent = `[${d.state.right_hand.join(", ")}]`;
+    document.getElementById("s-tac").textContent = `[${d.state.tactile_forces.join(", ")}]`;
+    renderTactileViz(d, isHand);
+
+    const okB = (v, t1="在线", t0="离线") => v ? `<span class="badge-ok">${t1}</span>` : `<span class="badge-bad">${t0}</span>`;
+    const armTb = document.getElementById("arm-dev-tbody");
+    if (armTb) {
+      armTb.innerHTML = `
+        <tr><td><b>左机械臂 (7-DOF)</b></td><td style="font-family:var(--font-mono);">can1 · 3930</td><td>${okB(d.health.left_arm)}</td><td style="font-family:var(--font-mono);font-size:11px;">[${d.state.left_deg.join(", ")}]°</td></tr>
+        <tr><td><b>左臂夹爪</b></td><td>平行夹爪</td><td>${okB(d.health.left_arm)}</td><td style="font-family:var(--font-mono);">开合 ${d.state.left_gripper_mm ?? "-"} mm</td></tr>
+        <tr><td><b>右机械臂 (7-DOF)</b></td><td style="font-family:var(--font-mono);">can0 · 3438</td><td>${okB(d.health.right_arm)}</td><td style="font-family:var(--font-mono);font-size:11px;">[${d.state.right_deg.join(", ")}]°</td></tr>
+        <tr><td><b>${isHand ? "右臂 Revo2 灵巧手" : "右臂夹爪"}</b></td><td>${isHand ? "6-DOF + 5指触觉 (10.90.0.150)" : "平行夹爪"}</td><td>${okB(isHand ? d.health.right_hand : d.health.right_gripper)}</td><td style="font-family:var(--font-mono);">${isHand ? ("力 " + d.state.tactile_forces.join("/") + " N") : ("开合 " + (d.state.right_gripper_mm ?? "-") + " mm")} <button class="mini btn-blue" style="margin-left:6px;" onclick="switchRightEffector('${isHand ? "agx_gripper" : "revo2_ws"}')">切至${isHand ? "夹爪" : "灵巧手"}</button></td></tr>
+      `;
+    }
+    const canTb = document.getElementById("can-dev-tbody");
+    if (canTb) {
+      canTb.innerHTML = `
+        <tr><td><b>左主手示教器</b></td><td style="font-family:var(--font-mono);">can3 · ...2F4C...3330</td><td>${okB(d.teleop && d.teleop.left, "遥操中", "已暂停")}</td><td><button class="mini btn-blue" onclick="toggleTeleop('left')">${d.teleop && d.teleop.left ? "暂停" : "开启"}</button></td></tr>
+        <tr><td><b>右主手示教器</b></td><td style="font-family:var(--font-mono);">can2 · ...434C...3330</td><td>${okB(d.teleop && d.teleop.right, "遥操中", "已暂停")}</td><td><button class="mini btn-blue" onclick="toggleTeleop('right')">${d.teleop && d.teleop.right ? "暂停" : "开启"}</button></td></tr>
+        <tr><td><b>主机平台服务</b></td><td style="font-family:var(--font-mono);">10.120.79.242:8091</td><td>${okB(true, d.status || "IDLE")}</td><td style="font-size:11px;color:var(--muted);">30Hz 同步录制</td></tr>
+      `;
+    }
+    document.getElementById("dev-tbody").innerHTML = cams.map(([name, c]) => `
+      <tr>
+        <td><b>${name}</b></td>
+        <td style="font-family:var(--font-mono);">${c.dev}</td>
+        <td>${okB(c.online, `在线 · ${c.fps} fps`, "离线")}</td>
+        <td>${okB(c.depth_online, "在线 · 640×400", "离线")}</td>
+        <td><button class="mini btn-blue" onclick="toggleRot('${name}', ${!c.rotate_180})">${c.rotate_180 ? "180°倒装纠偏 (点击切0°)" : "0°正常 (点击切180°)"}</button></td>
+      </tr>
+    `).join("");
+  } catch(e){}
+}
+
+function forceColor(f){
+  if (f < 0.15) return {bg: "#e0f2fe", stroke: "#0891b2", bar: "#38bdf8", text: "#0f172a"};
+  if (f < 1.2)  return {bg: "#bae6fd", stroke: "#0284c7", bar: "#06b6d4", text: "#0c4a6e"};
+  if (f < 3.0)  return {bg: "#fde68a", stroke: "#d97706", bar: "#f59e0b", text: "#78350f"};
+  return {bg: "#fecaca", stroke: "#dc2626", bar: "#ef4444", text: "#7f1d1d"};
+}
+
+function renderTactileViz(d, isHand){
+  const box = document.getElementById("tactile-viz-box");
+  const badge = document.getElementById("tac-live-badge");
+  if (!box) return;
+  box.style.display = isHand ? "block" : "none";
+  if (!isHand) {
+    if (badge) badge.textContent = "";
+    return;
+  }
+  const online = !!(d.health && (d.health.right_tactile || d.health.right_hand));
+  if (badge) {
+    badge.innerHTML = online
+      ? '<span class="badge-ok">● 触觉流在线</span>'
+      : '<span class="badge-bad" title="请确认 10.90.0.150 已切至强脑灵巧手并开启触觉推送">● 等待触觉推流</span>';
+  }
+  const details = (d.state && d.state.tactile_detail) || [
+    {finger:"拇指", normal:0, tangential:0, angle:-1, dist_mm:10},
+    {finger:"食指", normal:0, tangential:0, angle:-1, dist_mm:10},
+    {finger:"中指", normal:0, tangential:0, angle:-1, dist_mm:10},
+    {finger:"无名指", normal:0, tangential:0, angle:-1, dist_mm:10},
+    {finger:"小指", normal:0, tangential:0, angle:-1, dist_mm:10},
+  ];
+  const centers = [[20,68],[46,24],[72,15],[96,23],[120,41]];
+  let sumN = 0, peakN = 0;
+  let barsHtml = "";
+  details.forEach((item, idx) => {
+    const nf = Number(item.normal || 0);
+    const tf = Number(item.tangential || 0);
+    const ang = Number(item.angle ?? -1);
+    const dist = Number(item.dist_mm ?? 10);
+    sumN += nf;
+    if (nf > peakN) peakN = nf;
+    const c = forceColor(nf);
+    const pad = document.getElementById("tac-pad-" + idx);
+    const ring = document.getElementById("tac-ring-" + idx);
+    const lbl = document.getElementById("tac-lbl-" + idx);
+    const vec = document.getElementById("tac-vec-" + idx);
+    if (pad) { pad.setAttribute("fill", c.bg); pad.setAttribute("stroke", c.stroke); }
+    if (ring) { ring.setAttribute("stroke", nf >= 0.2 ? c.bar : "transparent"); }
+    if (lbl) { lbl.textContent = nf.toFixed(1); lbl.setAttribute("fill", c.text); }
+    if (vec) {
+      const [cx, cy] = centers[idx];
+      if (tf >= 0.05 && ang >= 0) {
+        const rad = (ang * Math.PI) / 180.0;
+        const len = Math.min(13, 4 + tf * 3.0);
+        vec.setAttribute("x2", (cx + Math.cos(rad) * len).toFixed(1));
+        vec.setAttribute("y2", (cy - Math.sin(rad) * len).toFixed(1));
+      } else {
+        vec.setAttribute("x2", cx);
+        vec.setAttribute("y2", cy);
+      }
+    }
+    const pct = Math.min(100, (nf / 5.0) * 100);
+    barsHtml += `<div class="tac-row">
+      <span style="color:var(--text);font-weight:700;">${item.finger}</span>
+      <div class="tac-track"><div class="tac-fill" style="width:${pct.toFixed(1)}%;background:${c.bar};"></div></div>
+      <span style="text-align:right;color:${c.stroke};font-weight:700;">${nf.toFixed(2)}N</span>
+      <span style="text-align:right;color:var(--muted);">${tf.toFixed(2)}N</span>
+      <span style="text-align:right;color:var(--muted);">${dist.toFixed(1)}mm</span>
+    </div>`;
+  });
+  const barsEl = document.getElementById("tac-bars");
+  if (barsEl) barsEl.innerHTML = barsHtml;
+  const sumEl = document.getElementById("tac-sum-txt");
+  if (sumEl) sumEl.textContent = sumN.toFixed(2) + " N";
+  const pkEl = document.getElementById("tac-peak-txt");
+  if (pkEl) pkEl.textContent = "峰值 " + peakN.toFixed(2) + " N";
+  const jEl = document.getElementById("hand-joint-bars");
+  if (jEl) {
+    const jNames = ["拇指屈曲", "拇指外展", "食指", "中指", "无名指", "小指"];
+    const jVals = (d.state && d.state.right_hand) || [0,0,0,0,0,0];
+    jEl.innerHTML = jNames.map((jn, i) => {
+      const v = Math.max(0, Math.min(1000, Number(jVals[i] || 0)));
+      const pct = (v / 10.0).toFixed(1);
+      return `<div class="jnt-row">
+        <span style="color:var(--text);font-weight:600;">${jn}</span>
+        <div class="tac-track"><div class="tac-fill" style="width:${pct}%;background:var(--accent);"></div></div>
+        <span style="text-align:right;color:var(--muted);">${v}</span>
+      </div>`;
+    }).join("");
+  }
+}
+
+async function switchRightEffector(mode){
+  const bGrip = document.getElementById("btn-eff-grip");
+  const bHand = document.getElementById("btn-eff-hand");
+  if (bGrip) bGrip.disabled = true;
+  if (bHand) bHand.disabled = true;
+  try {
+    const r = await fetch("/api/effector/right", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({effector: mode})
+    });
+    const d = await r.json();
+    if (!d.ok) alert(d.msg || "切换失败");
+  } catch(e) {
+    alert("切换请求失败: " + e);
+  } finally {
+    if (bGrip) bGrip.disabled = false;
+    if (bHand) bHand.disabled = false;
+    pollStatus();
+  }
+}
+
+async function toggleRot(camera, rotate_180){
+  await fetch("/api/camera/rotate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({camera, rotate_180})});
+  pollStatus();
+}
+
+const openTasks = new Set();
+function toggleTask(t){
+  if(openTasks.has(t)) openTasks.delete(t); else openTasks.add(t);
+  const el = document.getElementById("task-body-"+t);
+  if(el) el.style.display = openTasks.has(t) ? "block" : "none";
+}
+
+async function loadEpisodes(){
+  try {
+    const r = await fetch("/api/episodes");
+    const d = await r.json();
+    document.getElementById("k-total").textContent = `${d.stats.total_tasks} / ${d.stats.total_episodes}`;
+    document.getElementById("k-valid").textContent = d.stats.valid_episodes;
+    document.getElementById("k-dur").textContent = d.stats.total_duration_min;
+    document.getElementById("k-gb").textContent = d.stats.total_gb;
+
+    const tasks = d.tasks || [];
+    if (openTasks.size === 0 && tasks.length > 0) {
+      tasks.forEach(t => openTasks.add(t.task));
+    }
+    const renderEpRow = (e) => `
+      <tr>
+        <td><b>${e.episode}</b><br><span style="color:var(--muted);font-size:11px;">${e.created_at} · ${e.size_mb}MB</span></td>
+        <td><span style="color:var(--muted);font-size:11px;">${e.scene}</span><br>${e.instruction}</td>
+        <td>${e.frames} 帧 / ${e.duration}s</td>
+        <td>RGB${e.has_depth ? " + Depth" : ""}</td>
+        <td><span class="${e.valid ? 'badge-ok' : 'badge-bad'}">${e.valid ? '合格' : '不合格'}</span></td>
+        <td style="white-space:nowrap;">
+          <button class="mini btn-blue" onclick="openQC('${e.file}', '${e.task}', '${e.videos[0]||""}')">质检</button>
+          <button class="mini" onclick="setValid('${e.file}', ${!e.valid})">${e.valid ? '标废' : '标合格'}</button>
+          <button class="mini del" onclick="delEp('${e.file}')">删</button>
+        </td>
+      </tr>`;
+    const renderSection = (title, eps, color, bg) => `
+      <div style="border:1px solid var(--border);border-left:3px solid ${color};border-radius:8px;margin-top:8px;overflow:hidden;background:var(--card);">
+        <div style="padding:6px 10px;background:${bg};font-size:12px;font-weight:700;color:${color};display:flex;justify-content:space-between;align-items:center;">
+          <span>${title}</span>
+          <span style="font-family:var(--font-mono);font-size:11.5px;">${eps.length} 条</span>
+        </div>
+        ${eps.length ? `<table>
+          <thead><tr><th>Episode</th><th>场景 / 指令</th><th>帧数 / 时长</th><th>模态</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>${eps.map(renderEpRow).join("")}</tbody>
+        </table>` : `<div style="padding:10px 12px;font-size:12px;color:var(--muted);">暂无数据</div>`}
+      </div>`;
+    document.getElementById("tasks-container").innerHTML = tasks.length ? tasks.map(t => {
+      const validEps = t.episodes.filter(e => e.valid);
+      const invalidEps = t.episodes.filter(e => !e.valid);
+      return `
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;cursor:pointer;background:rgba(8,145,178,0.08);border-bottom:1px solid var(--border);" onclick="toggleTask('${t.task}')">
+          <div>
+            <b style="font-size:14.5px;">📁 ${t.task}</b>
+            <span style="margin-left:10px;font-size:12px;color:var(--muted);">
+              共 ${t.count} 条（<b style="color:var(--green);">${validEps.length} 合格</b> / <b style="color:var(--red);">${invalidEps.length} 不合格</b>）· ${t.total_frames} 帧 · ${t.total_duration}s · ${t.total_mb} MB
+            </span>
+          </div>
+          <div onclick="event.stopPropagation()" style="display:flex;gap:8px;">
+            <button class="mini btn-blue" onclick="exportLeRobot('${t.task}')">导出此任务 LeRobot</button>
+          </div>
+        </div>
+        <div id="task-body-${t.task}" style="display:${openTasks.has(t.task)?'block':'none'};padding:4px 12px 12px;">
+          ${renderSection("✓ 合格数据 (Valid)", validEps, "var(--green)", "rgba(5,150,105,0.08)")}
+          ${renderSection("✕ 不合格 / 废片 (Invalid)", invalidEps, "var(--red)", "rgba(220,38,38,0.07)")}
+        </div>
+      </div>`;
+    }).join("") : '<div style="color:var(--muted);padding:24px;text-align:center;">暂无采集数据</div>';
+  } catch(e){}
+}
+
+let qcData = null, qcFile = "", qcIdx = 0, qcTimer = null;
+
+function closeQC(){
+  if(qcTimer){ clearInterval(qcTimer); qcTimer = null; }
+  document.getElementById("qc-play-btn").textContent = "▶ 播放";
+  document.getElementById("qc-modal").classList.remove("show");
+}
+
+function toggleQCPlay(){
+  if(!qcData) return;
+  if(qcTimer){
+    clearInterval(qcTimer); qcTimer = null;
+    document.getElementById("qc-play-btn").textContent = "▶ 播放";
+  } else {
+    document.getElementById("qc-play-btn").textContent = "⏸ 暂停";
+    qcTimer = setInterval(()=>{
+      qcIdx = (qcIdx + 2) % qcData.num_frames;
+      seekQC(qcIdx);
+    }, 100);
+  }
+}
+
+function seekQC(idx){
+  if(!qcData) return;
+  qcIdx = Math.max(0, Math.min(qcData.num_frames - 1, idx));
+  document.getElementById("qc-slider").value = qcIdx;
+  const sec = (qcIdx / (qcData.fps || 30)).toFixed(1);
+  document.getElementById("qc-frame-lbl").textContent = `${qcIdx} / ${qcData.num_frames - 1} (${sec}s)`;
+
+  (qcData.cameras || []).forEach(c => {
+    const im = document.getElementById("qc-img-" + c);
+    if(im) im.src = `/api/episode/frame?file=${encodeURIComponent(qcFile)}&cam=${encodeURIComponent(c)}&idx=${qcIdx}`;
+  });
+
+  const hfb = (qcData.hand_all || [])[qcIdx] || [];
+  const hcmd = (qcData.act_hand_all || [])[qcIdx] || [];
+  const grp = (qcData.gripper_all || [])[qcIdx] ?? "-";
+  const tac = (qcData.tactile_all || [])[qcIdx] || [];
+  document.getElementById("qc-hand-fb").textContent = `[${hfb.join(", ")}]`;
+  document.getElementById("qc-hand-cmd").textContent = `[${hcmd.join(", ")}] | 爪: ${grp}mm`;
+  document.getElementById("qc-tactile").textContent = `[${tac.join(", ")}]`;
+  drawQCCanvas();
+}
+
+function drawQCCanvas(){
+  if(!qcData) return;
+  const cv = document.getElementById("qc-canvas"), ctx = cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const drawLine = (arr, color, scaleMax) => {
+    if(!arr || !arr.length) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    arr.forEach((val, i) => {
+      const x = (i / Math.max(1, arr.length-1)) * cv.width;
+      const y = scaleMax === 1000
+        ? cv.height - 10 - (Math.max(0, Math.min(1000, val)) / 1000) * (cv.height - 20)
+        : cv.height/2 - (val / scaleMax) * (cv.height/2 - 10);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  };
+  drawLine(qcData.left_j4, "#3b82f6", 3.14);
+  drawLine(qcData.right_j4, "#22c55e", 3.14);
+  drawLine(qcData.act_right_j4, "#f59e0b", 3.14);
+  drawLine(qcData.act_hand_index, "#a855f7", 1000);
+
+  // 当前帧游标线
+  const cx = (qcIdx / Math.max(1, qcData.num_frames - 1)) * cv.width;
+  ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, cv.height); ctx.stroke();
+}
+
+document.getElementById("qc-canvas").addEventListener("click", (e)=>{
+  if(!qcData) return;
+  const rect = e.target.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  seekQC(Math.round(ratio * (qcData.num_frames - 1)));
+});
+
+async function openQC(file, task, vid){
+  if(qcTimer){ clearInterval(qcTimer); qcTimer = null; }
+  document.getElementById("qc-play-btn").textContent = "▶ 播放";
+  qcFile = file;
+  document.getElementById("qc-title").textContent = "质检: " + file;
+  document.getElementById("qc-modal").classList.add("show");
+  const r = await fetch(`/api/episode/detail?file=${encodeURIComponent(file)}`);
+  const d = await r.json();
+  if(!d.ok) return;
+  qcData = d;
+  document.getElementById("qc-slider").max = Math.max(0, d.num_frames - 1);
+  const cams = d.cameras || [];
+  document.getElementById("qc-cams").innerHTML = cams.map(c => `
+    <div class="cam-box">
+      <span class="cam-tag">${c}</span>
+      <img id="qc-img-${c}" style="width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;" alt="${c}">
+    </div>
+  `).join("") || '<div style="color:var(--muted);padding:20px;">无相机图像数据</div>';
+  seekQC(0);
+}
+
+async function setValid(file, valid){
+  await fetch("/api/episode/validate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({file, valid})});
+  loadEpisodes();
+}
+async function resetHome(){
+  await fetch("/api/reset_home", {method:"POST"});
+  pollStatus();
+}
+async function toggleTeleop(side){
+  const r = await fetch("/api/teleop/toggle", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({side})});
+  const d = await r.json();
+  if(!d.ok) alert(d.msg);
+  pollStatus();
+}
+async function startRec(){
+  await fetch("/api/start", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      task_name: document.getElementById("task_name").value,
+      scene: document.getElementById("scene").value,
+      instruction: document.getElementById("instruction").value,
+      operator: document.getElementById("operator").value
+    })
+  });
+  pollStatus();
+}
+async function stopRec(save){
+  await fetch("/api/stop", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({save})});
+  setTimeout(()=>{ pollStatus(); loadEpisodes(); }, 600);
+}
+async function delEp(file){
+  if(!confirm("确认删除 " + file + " ?")) return;
+  await fetch("/api/episode/delete", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({file})});
+  loadEpisodes();
+}
+async function exportLeRobot(taskName){
+  const task_name = taskName !== undefined ? taskName : document.getElementById("task_name").value;
+  const r = await fetch("/api/export_lerobot", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({task_name})});
+  const d = await r.json();
+  alert(d.msg);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (curStatus === "IDLE") startRec();
+    else if (curStatus === "RECORDING") stopRec(true);
+  } else if (e.code === "Backspace" && curStatus === "RECORDING") {
+    e.preventDefault();
+    stopRec(false);
+  }
+});
+
+setInterval(pollStatus, 250);
+let _fetchingFrames = false;
+async function pollFrames(){
+  if(_fetchingFrames) return;
+  const tab = document.getElementById("tab-collect");
+  if(!tab || !tab.classList.contains("active")) return;
+  _fetchingFrames = true;
+  try {
+    const r = await fetch("/api/all_frames");
+    const d = await r.json();
+    for(const [k, b64] of Object.entries(d.rgb || {})){
+      const el = document.getElementById("live-rgb-" + k);
+      if(el) el.src = "data:image/jpeg;base64," + b64;
+    }
+    for(const [k, b64] of Object.entries(d.depth || {})){
+      const el = document.getElementById("live-depth-" + k);
+      if(el) el.src = "data:image/jpeg;base64," + b64;
+    }
+  } catch(e){}
+  _fetchingFrames = false;
+}
+setInterval(pollFrames, 90);
+pollFrames();
+setInterval(()=>{
+  if(document.getElementById("tab-train").classList.contains("active")) loadTrainStatus();
+  if(document.getElementById("tab-infer").classList.contains("active")) loadInferStatus();
+}, 1200);
+pollStatus();
+loadEpisodes();
+loadTrainStatus();
+loadInferStatus();
+
+function onAlgoChange(){
+  const algo = document.getElementById("tr-algo").value;
+  if(algo==="act"){ document.getElementById("tr-bs").value = 8; document.getElementById("tr-lr").value = "0.0001"; document.getElementById("tr-chunk").value = 30; }
+  if(algo==="pi05"){ document.getElementById("tr-bs").value = 2; document.getElementById("tr-lr").value = "0.00005"; document.getElementById("tr-chunk").value = 30; }
+  if(algo==="openvla"){ document.getElementById("tr-bs").value = 1; document.getElementById("tr-lr").value = "0.0001"; document.getElementById("tr-chunk").value = 1; }
+}
+
+async function loadTasksForTrain(){
+  try {
+    const r = await fetch("/api/episodes");
+    const d = await r.json();
+    const sel = document.getElementById("tr-task");
+    const prev = sel.value;
+    sel.innerHTML = (d.tasks || []).map(t => `<option value="${t.task}">${t.task} (${t.valid_count} 合格)</option>`).join("") || '<option value="">无可用任务</option>';
+    if(prev) sel.value = prev;
+  } catch(e){}
+}
+
+let lastTrainHist = [];
+function drawMultiChart(canvasId, hist, series){
+  const cv = document.getElementById(canvasId);
+  if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const padL = 44, padR = 10, padT = 10, padB = 20;
+  ctx.clearRect(0, 0, W, H);
+  if(!hist || hist.length < 1){
+    ctx.fillStyle = "#64748b"; ctx.font = "11px sans-serif";
+    ctx.fillText("暂无数据", W/2 - 22, H/2);
+    return;
+  }
+  const allVals = [];
+  series.forEach(s => hist.forEach(pt => { const v = s.fn(pt); if(v !== null && v !== undefined && !isNaN(v)) allVals.push(v); }));
+  if(!allVals.length) return;
+  let mx = Math.max(...allVals), mn = Math.min(...allVals);
+  if(Math.abs(mx - mn) < 1e-9){ mx += 1e-4; mn = Math.max(0, mn - 1e-4); }
+  const span = mx - mn;
+
+  ctx.strokeStyle = "rgba(56,189,248,0.10)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#94a3b8"; ctx.font = "10px monospace";
+  for(let g = 0; g <= 3; g++){
+    const y = padT + (g / 3) * (H - padT - padB);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    const val = mx - (g / 3) * span;
+    ctx.fillText(val >= 100 ? val.toFixed(0) : (val < 0.01 ? val.toExponential(1) : val.toFixed(3)), 3, y + 3);
+  }
+  ctx.fillText(`s${hist[0].step}`, padL, H - 5);
+  ctx.fillText(`s${hist[hist.length - 1].step}`, W - padR - 36, H - 5);
+
+  series.forEach(s => {
+    const pts = hist.map((pt, i) => {
+      const v = s.fn(pt);
+      const x = padL + (i / Math.max(1, hist.length - 1)) * (W - padL - padR);
+      const y = padT + (1 - ((v ?? mn) - mn) / span) * (H - padT - padB);
+      return [x, y];
+    });
+    if(s.fill && pts.length > 1){
+      const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+      grad.addColorStop(0, s.fill); grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      pts.forEach(([x,y], i) => i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+      ctx.lineTo(pts[pts.length-1][0], H - padB);
+      ctx.lineTo(pts[0][0], H - padB);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.lw || 2; ctx.beginPath();
+    pts.forEach(([x,y], i) => i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y));
+    ctx.stroke();
+  });
+}
+
+function drawTrainLoss(hist){
+  lastTrainHist = hist || [];
+  const emaMap = new Map();
+  let prevEma = null;
+  lastTrainHist.forEach(pt => {
+    prevEma = prevEma === null ? pt.loss : (0.85 * prevEma + 0.15 * pt.loss);
+    emaMap.set(pt.step, prevEma);
+  });
+  drawMultiChart("train-canvas", lastTrainHist, [
+    {fn: p => p.loss, color: "rgba(56,189,248,0.55)", lw: 1.5, fill: "rgba(56,189,248,0.18)"},
+    {fn: p => emaMap.get(p.step), color: "#10b981", lw: 2.3},
+  ]);
+  drawMultiChart("train-canvas-l1kl", lastTrainHist, [
+    {fn: p => p.l1 ?? p.loss, color: "#f59e0b", lw: 2.0, fill: "rgba(245,158,11,0.14)"},
+    {fn: p => p.kl ?? 0, color: "#a855f7", lw: 1.8},
+  ]);
+  const maxGrad = Math.max(1e-6, ...lastTrainHist.map(p => p.grad_norm || 0));
+  const maxLr = Math.max(1e-9, ...lastTrainHist.map(p => p.lr || 0));
+  drawMultiChart("train-canvas-grad", lastTrainHist, [
+    {fn: p => p.grad_norm ?? 0, color: "#06b6d4", lw: 2.0, fill: "rgba(6,182,212,0.14)"},
+    {fn: p => (p.lr || 0) * (maxGrad / maxLr), color: "#ec4899", lw: 1.6},
+  ]);
+  const maxSps = Math.max(1e-3, ...lastTrainHist.map(p => p.sps || 0));
+  const maxMem = Math.max(1, ...lastTrainHist.map(p => p.gpu_mb || 0));
+  drawMultiChart("train-canvas-sys", lastTrainHist, [
+    {fn: p => p.sps ?? 0, color: "#22c55e", lw: 2.0, fill: "rgba(34,197,94,0.14)"},
+    {fn: p => ((p.gpu_mb || 0) / maxMem) * maxSps, color: "#fb923c", lw: 1.6},
+  ]);
+  if(typeof renderChartModal === "function") renderChartModal();
+}
+
+["train-canvas","train-canvas-l1kl","train-canvas-grad","train-canvas-sys"].forEach(cid => {
+  const el = document.getElementById(cid);
+  if(!el) return;
+  el.addEventListener("mousemove", (e)=>{
+    if(!lastTrainHist.length) return;
+    const rect = e.target.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const pt = lastTrainHist[Math.round(ratio * (lastTrainHist.length - 1))];
+    document.getElementById("tr-hover").textContent =
+      `step=${pt.step} | loss=${pt.loss}` +
+      (pt.l1!==undefined ? ` | l1=${pt.l1}` : "") +
+      (pt.kl!==undefined ? ` | kl=${pt.kl}` : "") +
+      (pt.grad_norm!==undefined ? ` | grad=${pt.grad_norm}` : "") +
+      (pt.sps!==undefined ? ` | ${pt.sps} step/s` : "");
+  });
+});
+
+const inferHist = [];
+function drawInferChart(){
+  const cv = document.getElementById("infer-canvas");
+  if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const padL = 42, padR = 10, padT = 12, padB = 18;
+  ctx.clearRect(0, 0, W, H);
+  const mn = -120, mx = 120, span = 240;
+  ctx.strokeStyle = "rgba(100,116,139,0.22)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#94a3b8"; ctx.font = "10px monospace";
+  [-100, 0, 100].forEach(deg => {
+    const y = padT + (1 - (deg - mn) / span) * (H - padT - padB);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(deg + "°", 4, y + 3);
+  });
+  if(inferHist.length < 2){
+    ctx.fillStyle = "#64748b"; ctx.font = "12px sans-serif";
+    ctx.fillText("启动推理后将在此实时绘制预测 vs 实际关节曲线", W/2 - 140, H/2 + 4);
+    return;
+  }
+  const plotKey = (fn, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    inferHist.forEach((pt, i) => {
+      const v = Math.max(mn, Math.min(mx, fn(pt)));
+      const x = padL + (i / Math.max(1, inferHist.length - 1)) * (W - padL - padR);
+      const y = padT + (1 - (v - mn) / span) * (H - padT - padB);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  plotKey(p => p.pr4, "#f59e0b");
+  plotKey(p => p.cr4, "#22c55e");
+  plotKey(p => p.pl4, "#3b82f6");
+  plotKey(p => p.hand, "#a855f7");
+}
+
+async function loadTrainStatus(){
+  try {
+    const r = await fetch("/api/train/list");
+    const d = await r.json();
+    if(d.gpu) document.getElementById("tr-gpu").textContent = `${d.gpu.name}: ${d.gpu.mem_used}/${d.gpu.mem_total} MB · ${d.gpu.util}% · ${d.gpu.temp}°C`;
+    const m = d.metrics || {};
+    const st = d.running ? (m.status || "RUNNING") : (m.status || "IDLE");
+    document.getElementById("tr-status").textContent = st;
+    document.getElementById("tr-status").className = "rec-badge " + (d.running ? "RECORDING" : "IDLE");
+    document.getElementById("tr-prog").textContent = `${m.step || 0} / ${m.total_steps || 0} · Loss: ${m.loss ?? "-"} · ${m.sps ?? "-"} step/s · ETA: ${m.eta_sec ?? "-"}s`;
+    const pct = m.total_steps ? Math.min(100, Math.round(((m.step || 0) / m.total_steps) * 100)) : 0;
+    const pb = document.getElementById("tr-progbar");
+    if(pb) pb.style.width = pct + "%";
+    document.getElementById("btn-tr-start").disabled = d.running;
+    document.getElementById("btn-tr-stop").disabled = !d.running;
+    drawTrainLoss(m.history || []);
+    if(d.log_tail){
+      const el = document.getElementById("train-log");
+      const atBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 40;
+      el.textContent = d.log_tail;
+      if(atBottom) el.scrollTop = el.scrollHeight;
+    }
+
+    const runs = d.runs || [];
+    document.getElementById("tr-tbody").innerHTML = runs.map(x => `
+      <tr>
+        <td><b>${x.run_name}</b></td>
+        <td>${x.algo.toUpperCase()}</td>
+        <td>${x.task}</td>
+        <td>${x.step}/${x.total_steps}</td>
+        <td>${x.loss ?? "-"}</td>
+        <td><span class="${x.status==='FAILED'?'badge-bad':'badge-ok'}">${x.status}</span></td>
+        <td>${x.mtime}</td>
+        <td style="white-space:nowrap;"><button class="mini btn-blue" onclick="viewCkptLog('${x.run_name}')">日志</button> <button class="mini del" onclick="deleteCkpt('${x.run_name}')">删除</button></td>
+      </tr>
+    `).join("") || '<tr><td colspan="8" style="color:var(--muted);">暂无训练记录</td></tr>';
+
+    const infSel = document.getElementById("inf-ckpt");
+    const prevInf = infSel.value;
+    const ready = runs.filter(x => x.has_weights);
+    infSel.innerHTML = ready.map(x => `<option value="${x.run_name}">[${x.algo.toUpperCase()}] ${x.run_name} (loss=${x.loss ?? '-'})</option>`).join("") || '<option value="">暂无可用权重</option>';
+    if(prevInf && ready.some(x=>x.run_name===prevInf)) infSel.value = prevInf;
+    const simSel = document.getElementById("sim-ckpt");
+    if(simSel){ const prevSim = simSel.value; simSel.innerHTML = infSel.innerHTML; if(prevSim && ready.some(x=>x.run_name===prevSim)) simSel.value = prevSim; }
+  } catch(e){}
+}
+
+async function startTrain(){
+  const r = await fetch("/api/train/start", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      algo: document.getElementById("tr-algo").value,
+      task: document.getElementById("tr-task").value,
+      run_name: document.getElementById("tr-run").value,
+      cameras: document.getElementById("tr-cams").value,
+      steps: parseInt(document.getElementById("tr-steps").value || "500"),
+      batch_size: parseInt(document.getElementById("tr-bs").value || "8"),
+      chunk_size: parseInt(document.getElementById("tr-chunk").value || "30"),
+      lr: parseFloat(document.getElementById("tr-lr").value || "0.0001"),
+      base_model: document.getElementById("tr-base").value
+    })
+  });
+  const d = await r.json();
+  if(!d.ok) alert(d.msg);
+  loadTrainStatus();
+}
+
+async function stopTrain(){
+  const r = await fetch("/api/train/stop", {method:"POST"});
+  const d = await r.json();
+  alert(d.msg);
+  setTimeout(loadTrainStatus, 800);
+}
+
+async function loadInferStatus(){
+  try {
+    const r = await fetch("/api/infer/status");
+    const d = await r.json();
+    const inf = d.infer || {};
+    document.getElementById("inf-status").textContent = inf.status || "IDLE";
+    document.getElementById("inf-status").className = "rec-badge " + (d.alive ? "RECORDING" : "IDLE");
+    document.getElementById("inf-lat").textContent = `延迟: ${inf.latency_ms ?? "-"} ms`;
+    document.getElementById("inf-meta").textContent = `${inf.algo ? inf.algo.toUpperCase() : "-"} · step: ${inf.step_count || 0}`;
+    document.getElementById("btn-inf-start").disabled = d.alive;
+    document.getElementById("btn-inf-stop").disabled = !d.alive;
+    document.getElementById("inf-left").textContent = inf.pred_left_deg ? `[${inf.pred_left_deg.join(", ")}] | 爪: ${inf.pred_gripper_mm} mm` : "-";
+    document.getElementById("inf-right").textContent = inf.pred_right_deg ? `[${inf.pred_right_deg.join(", ")}]` : "-";
+    document.getElementById("inf-hand").textContent = inf.pred_hand ? `[${inf.pred_hand.join(", ")}]` : "-";
+    if(d.alive && inf.pred_right_deg && inf.pred_right_deg.length >= 4){
+      inferHist.push({
+        pr4: inf.pred_right_deg[3] || 0,
+        cr4: (inf.cur_right_deg && inf.cur_right_deg[3]) || 0,
+        pl4: (inf.pred_left_deg && inf.pred_left_deg[3]) || 0,
+        hand: ((inf.pred_hand && inf.pred_hand[2]) || 0) / 10.0,
+      });
+      if(inferHist.length > 120) inferHist.shift();
+    }
+    drawInferChart();
+    if(d.log_tail){
+      const el = document.getElementById("inf-log");
+      const atBottom = (el.scrollHeight - el.scrollTop - el.clientHeight) < 40;
+      el.textContent = d.log_tail;
+      if(atBottom) el.scrollTop = el.scrollHeight;
+      const mb = document.getElementById("inf-log-modal-body");
+      if(mb){
+        const mAtBottom = (mb.scrollHeight - mb.scrollTop - mb.clientHeight) < 40;
+        mb.textContent = d.log_tail;
+        if(mAtBottom) mb.scrollTop = mb.scrollHeight;
+      }
+    }
+    const infLogMeta = document.getElementById("inf-log-meta");
+    if(infLogMeta){
+      infLogMeta.textContent = `${inf.run_name || "-"} · ${inf.algo ? inf.algo.toUpperCase() : "-"} · ${inf.status || "IDLE"} · step ${inf.step_count || 0} · ${inf.latency_ms ?? "-"} ms`;
+    }
+    document.getElementById("eval-tbody").innerHTML = (d.evals || []).map(e => `
+      <tr><td>${e.time}</td><td>${e.run_name}</td><td>${e.mode}</td><td><span class="${e.result==='success'?'badge-ok':'badge-bad'}">${e.result}</span></td><td>${e.note||'-'}</td></tr>
+    `).join("") || '<tr><td colspan="5" style="color:var(--muted);">暂无评估记录</td></tr>';
+  } catch(e){}
+}
+
+function openInferLogModal(){
+  const m = document.getElementById("inf-log-modal");
+  if(!m) return;
+  m.classList.add("show");
+  loadInferStatus().then(() => {
+    const mb = document.getElementById("inf-log-modal-body");
+    if(mb) mb.scrollTop = mb.scrollHeight;
+  });
+}
+
+async function startInfer(){
+  const r = await fetch("/api/infer/start", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      run_name: document.getElementById("inf-ckpt").value,
+      mode: document.getElementById("inf-mode").value,
+      hz: parseFloat(document.getElementById("inf-hz").value || "30"),
+      exec_horizon: parseInt(document.getElementById("inf-horizon").value || "10"),
+      max_step_rad: parseFloat(document.getElementById("inf-clamp").value || "0.05"),
+      instruction: document.getElementById("inf-inst").value
+    })
+  });
+  const d = await r.json();
+  if(!d.ok) alert(d.msg);
+  loadInferStatus();
+}
+
+async function stopInfer(){
+  await fetch("/api/infer/stop", {method:"POST"});
+  setTimeout(loadInferStatus, 400);
+}
+
+async function recordEval(result){
+  await fetch("/api/infer/eval", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      run_name: document.getElementById("inf-ckpt").value || "-",
+      mode: document.getElementById("inf-mode").value,
+      result
+    })
+  });
+  loadInferStatus();
+}
+
+let _simTimer = null;
+function openSimLogModal(){
+  const m = document.getElementById("sim-log-modal");
+  if(!m) return;
+  m.classList.add("show");
+  loadSimStatus().then(() => {
+    const mb = document.getElementById("sim-log-modal-body");
+    if(mb) mb.scrollTop = mb.scrollHeight;
+  });
+}
+
+async function startSim(){
+  const ckpt = document.getElementById("sim-ckpt").value;
+  if(!ckpt){ alert("请先选择可用的模型权重"); return; }
+  const r = await fetch("/api/sim/start", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      run_name: ckpt,
+      mode: document.getElementById("sim-mode").value,
+      side: document.getElementById("sim-side").value,
+      right_effector: document.getElementById("sim-right-eff").value,
+      randomize: document.getElementById("sim-rand").value === "1",
+      steps: parseInt(document.getElementById("sim-steps").value || "150"),
+      horizon: parseInt(document.getElementById("sim-horizon").value || "10"),
+      max_step_rad: parseFloat(document.getElementById("sim-clamp").value || "0.06"),
+      seed: parseInt(document.getElementById("sim-seed").value || "42"),
+      instruction: document.getElementById("sim-inst").value
+    })
+  });
+  const d = await r.json();
+  if(!d.ok) alert(d.msg || "启动失败");
+  loadSimStatus();
+}
+async function stopSim(){
+  await fetch("/api/sim/stop", {method:"POST"});
+  loadSimStatus();
+}
+function drawSimChart(hist){
+  const cv = document.getElementById("sim-canvas");
+  if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  if(!hist || hist.length < 2) return;
+  const vals = [];
+  hist.forEach(h => { vals.push(h.j4_pred, h.j4_act, h.j2_pred); if(h.gt_j4 !== null && h.gt_j4 !== undefined) vals.push(h.gt_j4); });
+  let mn = Math.min(...vals) - 5, mx = Math.max(...vals) + 5;
+  if(mx - mn < 10){ mn -= 5; mx += 5; }
+  const sx = i => 10 + (W - 20) * (i / Math.max(1, hist.length - 1));
+  const sy = v => H - 10 - (H - 20) * ((v - mn) / (mx - mn));
+  const plot = (key, color, dash=[]) => {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.8; ctx.setLineDash(dash);
+    let started = false;
+    hist.forEach((h, i) => {
+      if(h[key] === null || h[key] === undefined) return;
+      const x = sx(i), y = sy(h[key]);
+      if(!started){ ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+  plot("j2_pred", "#38bdf8");
+  plot("j4_pred", "#f59e0b");
+  plot("j4_act", "#10b981");
+  plot("gt_j4", "#a855f7", [4, 3]);
+}
+async function loadSimStatus(){
+  try {
+    const r = await fetch("/api/sim/status");
+    const d = await r.json();
+    const s = d.sim || {};
+    const st = s.status || "IDLE";
+    const badge = document.getElementById("sim-status");
+    if(!badge) return;
+    badge.textContent = st;
+    badge.className = "rec-badge " + (st === "RUNNING" ? "RECORDING" : (st === "LOADING" ? "SAVING" : "IDLE"));
+    const step = s.step || 0, maxS = s.max_steps || 150;
+    document.getElementById("sim-step").textContent = `${step} / ${maxS}`;
+    document.getElementById("sim-lat").textContent = s.latency_ms ? `${s.latency_ms} ms` : "- ms";
+    document.getElementById("sim-progbar").style.width = `${Math.min(100, Math.round(step * 100 / Math.max(1, maxS)))}%`;
+    document.getElementById("sim-msg").textContent = s.msg || "就绪";
+    if(s.qpos_deg && s.qpos_deg.length){
+      document.getElementById("sim-qpos").textContent = `[${s.qpos_deg.join(", ")}]`;
+      document.getElementById("sim-obj").textContent = `爪 ${s.gripper_mm ?? "-"} mm | 距托盘 ${s.dist_tray_cm ?? "-"} cm`;
+      const maeTxt = s.mae_deg !== null && s.mae_deg !== undefined ? `MAE ${s.mae_deg}°` : (s.success ? "✓ 已入托盘" : "推演进行/完成");
+      document.getElementById("sim-eval").textContent = maeTxt;
+    }
+    if(d.log_tail){
+      const pre = document.getElementById("sim-log");
+      const atB = (pre.scrollHeight - pre.scrollTop - pre.clientHeight) < 40;
+      pre.textContent = d.log_tail;
+      if(atB) pre.scrollTop = pre.scrollHeight;
+      const mb = document.getElementById("sim-log-modal-body");
+      if(mb){
+        const mAtB = (mb.scrollHeight - mb.scrollTop - mb.clientHeight) < 40;
+        mb.textContent = d.log_tail;
+        if(mAtB) mb.scrollTop = mb.scrollHeight;
+      }
+    }
+    const simMeta = document.getElementById("sim-log-meta");
+    if(simMeta){
+      simMeta.textContent = `${s.run_name || "-"} · ${s.status || "IDLE"} · step ${s.step || 0}/${s.max_steps || "-"}`;
+    }
+    if(d.has_frame){
+      const img = document.getElementById("sim-frame");
+      const ph = document.getElementById("sim-placeholder");
+      img.style.display = "block";
+      if(ph) ph.style.display = "none";
+      img.src = "/api/sim/frame?t=" + Date.now();
+    }
+    drawSimChart(s.history || []);
+  } catch(e){}
+}
+setInterval(() => {
+  const pane = document.getElementById("tab-sim");
+  if(pane && pane.classList.contains("active")) loadSimStatus();
+}, 350);
+
+
+window.addEventListener("DOMContentLoaded", () => {
+  const qt = new URLSearchParams(location.search).get("tab");
+  if(qt && document.getElementById("tab-" + qt)){
+    const nav = Array.from(document.querySelectorAll(".nav-item")).find(el => (el.getAttribute("onclick")||"").includes("'" + qt + "'"));
+    switchTab(qt, nav || document.querySelector(".nav-item"));
+    if(qt === "sim" && typeof loadSimStatus === "function") loadSimStatus();
+    const qm = new URLSearchParams(location.search).get("modal");
+    if(qm && typeof openChartModal === "function") setTimeout(() => openChartModal(qm), 1200);
+  }
+});
+
+
+async function deleteCkpt(runName){
+  if(!confirm(`确认永久删除模型权重「${runName}」？此操作不可撤销。`)) return;
+  const r = await fetch("/api/train/checkpoint/delete", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({run_name: runName})
+  });
+  const d = await r.json();
+  if(!d.ok){ alert(d.msg || "删除失败"); return; }
+  if(typeof loadTrainStatus === "function") loadTrainStatus();
+}
+
+
+function _drawCkptLogCurve(logTxt){
+  const cv = document.getElementById("ckpt-log-canvas");
+  const stEl = document.getElementById("ckpt-curve-stats");
+  if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const pts = [];
+  const re = /step\s+(\d+)\/(\d+)[^\n]*?loss=([0-9.eE+-]+)/g;
+  let m;
+  while((m = re.exec(logTxt || "")) !== null){
+    pts.push({step: parseInt(m[1]), loss: parseFloat(m[3])});
+  }
+  if(pts.length < 2){
+    if(stEl) stEl.textContent = "日志中暂无足够曲线点";
+    ctx.fillStyle = "#64748b"; ctx.font = "12px sans-serif";
+    ctx.fillText("该记录暂无足够 Loss 采样点可绘制曲线", W/2 - 120, H/2);
+    return;
+  }
+  let ema = pts[0].loss;
+  pts.forEach(p => { ema = 0.85 * ema + 0.15 * p.loss; p.ema = ema; });
+  const vals = pts.map(p => p.loss);
+  const minV = Math.min(...vals), maxV = Math.max(...vals), lastV = vals[vals.length - 1];
+  const fmt = v => Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(2) : v.toFixed(4);
+  if(stEl) stEl.textContent = `点数 ${pts.length} | 最新 ${fmt(lastV)} | 最低 ${fmt(minV)} | 最高 ${fmt(maxV)}`;
+
+  const padL = 62, padR = 16, padT = 14, padB = 26;
+  const span = Math.max(1e-6, maxV - minV);
+  const sx = i => padL + (W - padL - padR) * (i / Math.max(1, pts.length - 1));
+  const sy = v => padT + (1 - (v - minV) / span) * (H - padT - padB);
+
+  ctx.strokeStyle = "rgba(100,116,139,0.20)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#64748b"; ctx.font = "10.5px Consolas, monospace";
+  for(let g = 0; g <= 4; g++){
+    const f = g / 4, y = padT + f * (H - padT - padB);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(fmt(maxV - f * span), 4, y + 3);
+  }
+  for(let g = 0; g <= 4; g++){
+    const idx = Math.round((g / 4) * (pts.length - 1));
+    ctx.fillText("s" + pts[idx].step, sx(idx) - 12, H - 6);
+  }
+  // Raw Loss
+  ctx.beginPath(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.4;
+  pts.forEach((p, i) => i === 0 ? ctx.moveTo(sx(i), sy(p.loss)) : ctx.lineTo(sx(i), sy(p.loss)));
+  ctx.stroke();
+  // EMA
+  ctx.beginPath(); ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2.4;
+  pts.forEach((p, i) => i === 0 ? ctx.moveTo(sx(i), sy(p.ema)) : ctx.lineTo(sx(i), sy(p.ema)));
+  ctx.stroke();
+}
+async function viewCkptLog(runName){
+  const modal = document.getElementById("ckpt-log-modal");
+  const title = document.getElementById("ckpt-log-title");
+  const body = document.getElementById("ckpt-log-body");
+  title.textContent = `训练曲线与日志 · ${runName}`;
+  body.textContent = "正在加载日志与曲线...";
+  modal.classList.add("show");
+  try {
+    const r = await fetch("/api/train/checkpoint/log?run_name=" + encodeURIComponent(runName));
+    const d = await r.json();
+    const logTxt = d.ok ? (d.log || "暂无日志内容") : (d.msg || "读取失败");
+    body.textContent = logTxt;
+    body.scrollTop = body.scrollHeight;
+    _drawCkptLogCurve(logTxt);
+  } catch(e){
+    body.textContent = "读取日志出错: " + e;
+  }
+}
+
+
+let _cmKind = "loss", _cmOpen = false, _cmHoverIdx = -1;
+function openChartModal(kind){
+  _cmKind = kind || "loss";
+  _cmOpen = true;
+  _cmHoverIdx = -1;
+  document.getElementById("chart-detail-modal").classList.add("show");
+  selectChartModal(_cmKind);
+}
+function closeChartModal(){
+  _cmOpen = false;
+  document.getElementById("chart-detail-modal").classList.remove("show");
+}
+function selectChartModal(kind){
+  _cmKind = kind;
+  ["loss","l1kl","grad","sys"].forEach(k => {
+    const b = document.getElementById("cmt-" + k);
+    if(b) b.classList.toggle("active", k === kind);
+  });
+  renderChartModal();
+}
+function _cmSeries(kind, hist){
+  const maxGrad = Math.max(1e-4, ...hist.map(p => p.grad_norm || 0));
+  const maxLr = Math.max(1e-8, ...hist.map(p => p.lr || 0));
+  const maxSps = Math.max(1e-3, ...hist.map(p => p.sps || 0));
+  const maxMem = Math.max(1, ...hist.map(p => p.gpu_mb || 0));
+  if(kind === "loss") return [
+    {name:"Loss", fn:p=>p.loss, color:"#38bdf8", lw:1.8, fill:"rgba(56,189,248,0.12)"},
+    {name:"EMA", fn:p=>p.ema ?? p.loss, color:"#10b981", lw:2.6}
+  ];
+  if(kind === "l1kl") return [
+    {name:"Action L1", fn:p=>p.l1 ?? p.loss, color:"#f59e0b", lw:2.2, fill:"rgba(245,158,11,0.12)"},
+    {name:"CVAE KL", fn:p=>p.kl ?? 0, color:"#a855f7", lw:2.0}
+  ];
+  if(kind === "grad") return [
+    {name:"Grad Norm", fn:p=>p.grad_norm ?? 0, color:"#06b6d4", lw:2.2, fill:"rgba(6,182,212,0.12)"},
+    {name:"LR (scaled)", fn:p=>((p.lr||0)/maxLr)*maxGrad, rawFn:p=>p.lr ?? 0, color:"#ec4899", lw:1.8}
+  ];
+  return [
+    {name:"Steps/s", fn:p=>p.sps ?? 0, color:"#22c55e", lw:2.2, fill:"rgba(34,197,94,0.12)"},
+    {name:"VRAM (MB)", fn:p=>((p.gpu_mb||0)/maxMem)*maxSps, rawFn:p=>p.gpu_mb ?? 0, color:"#fb923c", lw:1.8}
+  ];
+}
+function renderChartModal(){
+  if(!_cmOpen) return;
+  const cv = document.getElementById("cm-canvas");
+  if(!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const hist = (typeof lastTrainHist !== "undefined" && lastTrainHist) ? lastTrainHist : [];
+  if(hist.length < 2){
+    ctx.fillStyle = "#64748b"; ctx.font = "14px sans-serif";
+    ctx.fillText("暂无足够训练数据点，开始训练后将自动实时绘制", W/2 - 170, H/2);
+    return;
+  }
+  const logY = document.getElementById("cm-log-y").checked;
+  const series = _cmSeries(_cmKind, hist);
+  const trY = v => logY ? Math.log10(Math.max(1e-6, v)) : v;
+
+  const primaryVals = hist.map(p => Number(series[0].fn(p) || 0));
+  const latest = primaryVals[primaryVals.length - 1];
+  const minV = Math.min(...primaryVals), maxV = Math.max(...primaryVals);
+  const tail = primaryVals.slice(-20);
+  const avgV = tail.reduce((a,b)=>a+b, 0) / tail.length;
+  const fmt = v => Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(2) : v.toFixed(4);
+  document.getElementById("cm-s-latest").textContent = `${fmt(latest)} (step ${hist[hist.length-1].step})`;
+  document.getElementById("cm-s-min").textContent = fmt(minV);
+  document.getElementById("cm-s-max").textContent = fmt(maxV);
+  document.getElementById("cm-s-avg").textContent = fmt(avgV);
+
+  const allY = [];
+  series.forEach(s => hist.forEach(p => allY.push(trY(Number(s.fn(p) || 0)))));
+  let yMin = Math.min(...allY), yMax = Math.max(...allY);
+  if(yMax - yMin < 1e-6){ yMin -= 0.5; yMax += 0.5; }
+  const padL = 68, padR = 20, padT = 22, padB = 34;
+  const sx = i => padL + (W - padL - padR) * (i / Math.max(1, hist.length - 1));
+  const sy = v => padT + (1 - (trY(v) - yMin) / (yMax - yMin)) * (H - padT - padB);
+
+  // Grid & Y labels
+  ctx.strokeStyle = "rgba(100,116,139,0.20)"; ctx.lineWidth = 1;
+  ctx.fillStyle = "#64748b"; ctx.font = "11px Consolas, monospace";
+  for(let g = 0; g <= 5; g++){
+    const frac = g / 5;
+    const y = padT + frac * (H - padT - padB);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    const rawY = yMax - frac * (yMax - yMin);
+    const disp = logY ? Math.pow(10, rawY) : rawY;
+    ctx.fillText(fmt(disp), 6, y + 4);
+  }
+  // X ticks
+  for(let g = 0; g <= 5; g++){
+    const idx = Math.round((g / 5) * (hist.length - 1));
+    const x = sx(idx);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+    ctx.fillText("s" + hist[idx].step, x - 14, H - 10);
+  }
+
+  // Curves
+  series.forEach(s => {
+    ctx.beginPath(); ctx.strokeStyle = s.color; ctx.lineWidth = s.lw;
+    hist.forEach((p, i) => {
+      const x = sx(i), y = sy(Number(s.fn(p) || 0));
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    if(s.fill){
+      ctx.lineTo(sx(hist.length - 1), H - padB);
+      ctx.lineTo(sx(0), H - padB);
+      ctx.closePath();
+      ctx.fillStyle = s.fill;
+      ctx.fill();
+    }
+  });
+
+  // Crosshair if hovering
+  if(_cmHoverIdx >= 0 && _cmHoverIdx < hist.length){
+    const pt = hist[_cmHoverIdx];
+    const hx = sx(_cmHoverIdx);
+    ctx.strokeStyle = "rgba(8,145,178,0.65)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    const parts = [`step=${pt.step}`];
+    series.forEach(s => {
+      const y = sy(Number(s.fn(pt) || 0));
+      ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(hx, y, 4.5, 0, Math.PI * 2); ctx.fill();
+      const rawV = s.rawFn ? s.rawFn(pt) : Number(s.fn(pt) || 0);
+      parts.push(`${s.name}=${fmt(rawV)}`);
+    });
+    document.getElementById("cm-hover").textContent = parts.join("  |  ");
+  }
+}
+(function(){
+  const cv = document.getElementById("cm-canvas");
+  if(!cv) return;
+  cv.addEventListener("mousemove", e => {
+    if(typeof lastTrainHist === "undefined" || !lastTrainHist.length) return;
+    const rect = cv.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    _cmHoverIdx = Math.round(ratio * (lastTrainHist.length - 1));
+    renderChartModal();
+  });
+  cv.addEventListener("mouseleave", () => { _cmHoverIdx = -1; renderChartModal(); });
+})();
+
+
+// ===== Tab 06 机械臂初始位姿 3D 标定 =====
+const HP_LABELS = [
+  ["J1 底座偏航", "Yaw"],
+  ["J2 大臂俯仰", "Shoulder"],
+  ["J3 大臂自转", "Arm Roll"],
+  ["J4 肘部弯曲", "Elbow"],
+  ["J5 小臂自转", "Forearm"],
+  ["J6 腕部摆动", "Wrist Pitch"],
+  ["J7 末端旋转", "Wrist Roll"],
+];
+let hpState = {
+  inited: false,
+  side: "right",
+  left: [0, 0.35, 0, 1.40, 0, -0.15, 0],
+  right: [0, 0.35, 0, 1.40, 0, -0.15, 0],
+  defPose: [0, 0.35, 0, 1.40, 0, -0.15, 0],
+  lower: [-2.705, -1.74, -2.75, -1.01, -2.75, -0.73, -1.571],
+  upper: [2.705, 1.74, 2.75, 2.14, 2.75, 0.95, 1.571],
+  effector: "revo2_ws",
+  cam: { az: 135, el: -24, dist: 1.48, lookat: [0, 0.02, 0.30] },
+  rendering: false,
+  pending: false,
+  blobUrl: null,
+};
+
+function _rad2deg(r){ return +(r * 180 / Math.PI).toFixed(1); }
+function _deg2rad(d){ return d * Math.PI / 180; }
+
+function hpBuildSliders(){
+  const box = document.getElementById("hp-sliders");
+  if(!box) return;
+  const arr = hpState[hpState.side];
+  box.innerHTML = HP_LABELS.map((meta, i) => {
+    const lo = _rad2deg(hpState.lower[i]);
+    const hi = _rad2deg(hpState.upper[i]);
+    const deg = _rad2deg(arr[i]);
+    return `<div class="hp-row">
+      <div class="hp-jname">${meta[0]}<small>${lo}° ~ ${hi}°</small></div>
+      <input type="range" id="hp-r-${i}" min="${lo}" max="${hi}" step="0.5" value="${deg}" oninput="hpOnSlider(${i}, this.value)">
+      <div class="hp-num-wrap"><input type="number" id="hp-n-${i}" min="${lo}" max="${hi}" step="0.5" value="${deg}" onchange="hpOnSlider(${i}, this.value)"><span style="font-size:11px;color:var(--muted);">°</span></div>
+    </div>`;
+  }).join("");
+}
+
+function hpSelectSide(side){
+  hpState.side = side;
+  document.getElementById("hp-tab-right").classList.toggle("active", side === "right");
+  document.getElementById("hp-tab-left").classList.toggle("active", side === "left");
+  hpBuildSliders();
+  hpScheduleRender();
+}
+
+function hpOnSlider(idx, degStr){
+  let deg = parseFloat(degStr);
+  if(Number.isNaN(deg)) return;
+  const lo = _rad2deg(hpState.lower[idx]);
+  const hi = _rad2deg(hpState.upper[idx]);
+  deg = Math.max(lo, Math.min(hi, deg));
+  const rEl = document.getElementById("hp-r-" + idx);
+  const nEl = document.getElementById("hp-n-" + idx);
+  if(rEl) rEl.value = deg;
+  if(nEl) nEl.value = deg;
+  const rad = _deg2rad(deg);
+  hpState[hpState.side][idx] = rad;
+  const mirror = document.getElementById("hp-mirror")?.checked;
+  if(mirror){
+    const other = hpState.side === "right" ? "left" : "right";
+    // J1(0), J3(2), J5(4), J7(6) 左右对称取反；J2(1), J4(3), J6(5) 同号
+    const sign = (idx === 0 || idx === 2 || idx === 4 || idx === 6) ? -1 : 1;
+    const mrad = Math.max(hpState.lower[idx], Math.min(hpState.upper[idx], rad * sign));
+    hpState[other][idx] = mrad;
+  }
+  hpScheduleRender();
+}
+
+function hpSetCam(az, el, dist, lookat){
+  hpState.cam = { az, el, dist, lookat: [...lookat] };
+  hpScheduleRender();
+}
+
+let _hpTimer = null;
+function hpScheduleRender(){
+  if(_hpTimer) clearTimeout(_hpTimer);
+  _hpTimer = setTimeout(hpRenderNow, 25);
+}
+
+async function hpRenderNow(){
+  if(hpState.rendering){
+    hpState.pending = true;
+    return;
+  }
+  hpState.rendering = true;
+  hpState.pending = false;
+  const t0 = performance.now();
+  try{
+    const resp = await fetch("/api/home_pose/preview", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        left: hpState.left,
+        right: hpState.right,
+        right_effector: hpState.effector,
+        azimuth: hpState.cam.az,
+        elevation: hpState.cam.el,
+        distance: hpState.cam.dist,
+        lookat: hpState.cam.lookat,
+        active_side: hpState.side,
+      }),
+    });
+    if(resp.ok){
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const img = document.getElementById("hp-3d-img");
+      if(img) img.src = url;
+      if(hpState.blobUrl) URL.revokeObjectURL(hpState.blobUrl);
+      hpState.blobUrl = url;
+      const ms = Math.round(performance.now() - t0);
+      const msEl = document.getElementById("hp-render-ms");
+      if(msEl) msEl.textContent = `MuJoCo 3D · ${ms} ms`;
+    }
+  }catch(e){
+    console.warn("hpRenderNow err:", e);
+  }finally{
+    hpState.rendering = false;
+    if(hpState.pending) hpRenderNow();
+  }
+}
+
+async function hpInit(){
+  try{
+    const r = await fetch("/api/home_pose");
+    const d = await r.json();
+    if(d.ok){
+      hpState.left = d.left;
+      hpState.right = d.right;
+      hpState.defPose = d.default;
+      hpState.lower = d.lower;
+      hpState.upper = d.upper;
+      hpState.effector = d.right_effector || "revo2_ws";
+    }
+  }catch(e){}
+  hpBuildSliders();
+  hpBindStageOrbit();
+  hpRenderNow();
+}
+
+function hpBindStageOrbit(){
+  if(hpState.inited) return;
+  const stage = document.getElementById("hp-stage");
+  if(!stage) return;
+  hpState.inited = true;
+  let dragging = false, lx = 0, ly = 0;
+  stage.addEventListener("mousedown", e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener("mouseup", () => { dragging = false; });
+  window.addEventListener("mousemove", e => {
+    if(!dragging) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    hpState.cam.az = (hpState.cam.az - dx * 0.45) % 360;
+    hpState.cam.el = Math.max(-88, Math.min(8, hpState.cam.el - dy * 0.35));
+    hpScheduleRender();
+  });
+  stage.addEventListener("wheel", e => {
+    e.preventDefault();
+    hpState.cam.dist = Math.max(0.55, Math.min(2.6, hpState.cam.dist + (e.deltaY > 0 ? 0.1 : -0.1)));
+    hpScheduleRender();
+  }, { passive: false });
+}
+
+async function hpReadCurrent(){
+  const msg = document.getElementById("hp-msg");
+  try{
+    const r = await fetch("/api/home_pose");
+    const d = await r.json();
+    if(d.ok){
+      if(d.has_left_fb) hpState.left = d.current_left;
+      if(d.has_right_fb) hpState.right = d.current_right;
+      hpState.effector = d.right_effector || hpState.effector;
+      hpBuildSliders();
+      hpRenderNow();
+      msg.textContent = `✓ 已同步真机当前位姿（左臂:${d.has_left_fb?'在线':'离线'} · 右臂:${d.has_right_fb?'在线':'离线'}），可微调后保存`;
+    }
+  }catch(e){
+    msg.textContent = "读取真机位姿失败: " + e;
+  }
+}
+
+function hpResetDefault(){
+  hpState.left = [...hpState.defPose];
+  hpState.right = [...hpState.defPose];
+  hpBuildSliders();
+  hpRenderNow();
+  document.getElementById("hp-msg").textContent = "已恢复为出厂默认位姿（尚未保存，请点击「保存为初始位姿」生效）";
+}
+
+let _hpFollowTimer = null;
+function hpToggleFollow(on){
+  if(_hpFollowTimer){ clearInterval(_hpFollowTimer); _hpFollowTimer = null; }
+  const msg = document.getElementById("hp-msg");
+  if(on){
+    msg.textContent = "📡 已开启实时跟随真机：手动掰动机械臂时，滑条与 3D 模型将同步更新";
+    _hpFollowTimer = setInterval(async () => {
+      if(!document.getElementById("tab-devices")?.classList.contains("active")) return;
+      try{
+        const r = await fetch("/api/home_pose");
+        const d = await r.json();
+        if(d.ok){
+          if(d.has_left_fb) hpState.left = d.current_left;
+          if(d.has_right_fb) hpState.right = d.current_right;
+          hpState.effector = d.right_effector || hpState.effector;
+          const arr = hpState[hpState.side];
+          for(let i = 0; i < 7; i++){
+            const deg = _rad2deg(arr[i]);
+            const rEl = document.getElementById("hp-r-" + i);
+            const nEl = document.getElementById("hp-n-" + i);
+            if(rEl) rEl.value = deg;
+            if(nEl) nEl.value = deg;
+          }
+          hpRenderNow();
+        }
+      }catch(e){}
+    }, 220);
+  }else{
+    msg.textContent = "已停止实时跟随，可继续用滑条微调或点击「保存为初始位姿」";
+  }
+}
+
+async function hpDragMode(enable){
+  const sideName = hpState.side === "right" ? "右臂" : "左臂";
+  const msg = document.getElementById("hp-msg");
+  msg.textContent = enable ? `正在切换【${sideName}】进入零力拖动模式...` : `正在退出【${sideName}】零力拖动并上使能锁定...`;
+  try{
+    const r = await fetch("/api/arm/drag", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ side: hpState.side, enable: !!enable }),
+    });
+    const d = await r.json();
+    const cb = document.getElementById("hp-live-follow");
+    if(d.ok){
+      if(enable){
+        if(cb){ cb.checked = true; hpToggleFollow(true); }
+        msg.textContent = `🪶 ${sideName}已进入零力拖动（带重力补偿），请直接拖动到目标姿态，摆好后点击「🔒 退出拖动并锁定位姿」`;
+      }else{
+        if(cb){ cb.checked = false; hpToggleFollow(false); }
+        await hpReadCurrent();
+        msg.textContent = `🔒 ${sideName}已退出零力拖动并锁定位姿！确认无误请点击「💾 保存为初始位姿」`;
+      }
+    }else{
+      msg.textContent = "✗ " + (d.msg || "零力拖动切换失败");
+    }
+  }catch(e){
+    msg.textContent = "操作失败: " + e;
+  }
+}
+
+async function hpArmEnable(enable){
+  const sideName = hpState.side === "right" ? "右臂" : "左臂";
+  if(!enable){
+    if(!confirm(`⚠️ 安全提示：卸力后【${sideName}】电机将失去保持力矩，请务必先用手扶稳机械臂再点击确定！\n\n确认对【${sideName}】卸力并开启实时跟随吗？`)){
+      return;
+    }
+  }
+  const msg = document.getElementById("hp-msg");
+  try{
+    const r = await fetch("/api/arm/enable", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ side: hpState.side, enable: !!enable }),
+    });
+    const d = await r.json();
+    if(d.ok){
+      const cb = document.getElementById("hp-live-follow");
+      if(!enable){
+        if(cb){ cb.checked = true; hpToggleFollow(true); }
+        msg.textContent = `🔓 ${sideName}已卸力，请手动摆好目标位姿，摆好后点击「🔒 重新上使能锁住」再保存`;
+      }else{
+        if(cb){ cb.checked = false; hpToggleFollow(false); }
+        await hpReadCurrent();
+        msg.textContent = `🔒 ${sideName}已重新上使能锁住当前位姿！确认无误请点击「💾 保存为初始位姿」`;
+      }
+    }else{
+      msg.textContent = "✗ " + (d.msg || "操作失败");
+    }
+  }catch(e){
+    msg.textContent = "操作失败: " + e;
+  }
+}
+
+async function hpSave(applyNow){
+  if(applyNow && !confirm("确认保存当前双臂初始位姿，并立即驱动真实机械臂平滑移动到该位姿吗？请确认周围无障碍物。")){
+    return;
+  }
+  const msg = document.getElementById("hp-msg");
+  msg.textContent = "正在保存...";
+  try{
+    const r = await fetch("/api/home_pose", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ left: hpState.left, right: hpState.right, apply_now: !!applyNow }),
+    });
+    const d = await r.json();
+    msg.textContent = d.ok ? ("✓ " + d.msg) : ("✗ " + (d.msg || "保存失败"));
+  }catch(e){
+    msg.textContent = "保存失败: " + e;
+  }
+}
+
+</script>
+</body>
+</html>

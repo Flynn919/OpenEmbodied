@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenEmbodied — Dual-Arm Embodied AI &amp; Tactile Manipulation Platform</title>
+  <meta name="description" content="Open-source end-to-end platform for dual 7-DOF robotic arms, Revo2 5-finger tactile sensing, 30Hz multimodal collection, VLA/ACT training, and MuJoCo 3D digital twin." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --obsidian: #090b10;
+      --obsidian-2: #111520;
+      --obsidian-3: #181e2d;
+      --obsidian-line: rgba(255, 255, 255, 0.09);
+      --canvas: #fafafa;
+      --surface: #ffffff;
+      --surface-soft: #f3f5f8;
+      --line: #e4e7ec;
+      --ink: #0f172a;
+      --ink-2: #475467;
+      --ink-light: #f8fafc;
+      --ink-light-2: #94a3b8;
+      --blue: #2563eb;
+      --cyan: #0ea5e9;
+      --emerald: #10b981;
+      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+
+    .wrap { width: min(1200px, 92vw); margin: 0 auto; }
+
+    /* ===== Top Navigation ===== */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(9, 11, 16, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--obsidian-line);
+    }
+    .topbar-inner {
+      height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .logo {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -0.02em;
+    }
+    .logo-mark {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+      display: grid; place-items: center;
+    }
+    .nav-menu {
+      display: flex; align-items: center; gap: 28px;
+      font-size: 13.5px; font-weight: 500; color: var(--ink-light-2);
+    }
+    .nav-menu a { transition: color .18s; }
+    .nav-menu a:hover { color: #fff; }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 999px;
+      background: #fff; color: var(--obsidian);
+      font-size: 13px; font-weight: 600; transition: transform .18s, background .18s;
+    }
+    .nav-cta:hover { transform: translateY(-1px); background: #e2e8f0; }
+
+    /* ===== Dark Editorial Hero ===== */
+    .hero {
+      background: var(--obsidian);
+      color: var(--ink-light);
+      padding: 124px 0 88px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: "";
+      position: absolute; inset: 0;
+      background-image: radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 100%);
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute; top: -180px; left: 50%; transform: translateX(-50%);
+      width: 900px; height: 480px;
+      background: radial-gradient(ellipse at center, rgba(14,165,233,0.18), rgba(37,99,235,0.08) 45%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero-top {
+      position: relative; z-index: 2;
+      text-align: center; max-width: 880px; margin: 0 auto 48px;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--obsidian-line);
+      font-family: var(--font-mono); font-size: 11.5px; color: #7dd3fc;
+      letter-spacing: 0.04em; margin-bottom: 24px;
+    }
+    .eyebrow-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--emerald);
+      box-shadow: 0 0 0 4px rgba(16,185,129,0.2);
+    }
+    .hero h1 {
+      font-size: clamp(38px, 5.4vw, 64px);
+      font-weight: 800; line-height: 1.08; letter-spacing: -0.04em;
+      margin-bottom: 20px;
+    }
+    .hero h1 .dim { color: #94a3b8; font-weight: 600; }
+    .hero-sub {
+      font-size: clamp(15.5px, 1.8vw, 18.5px);
+      color: var(--ink-light-2); max-width: 680px; margin: 0 auto 32px;
+      font-weight: 400;
+    }
+    .hero-btns {
+      display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 24px; border-radius: 999px;
+      font-size: 14px; font-weight: 600; transition: all .2s; cursor: pointer; border: 1px solid transparent;
+    }
+    .btn-white { background: #fff; color: var(--obsidian); }
+    .btn-white:hover { background: #e2e8f0; transform: translateY(-1px); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.04); color: #e2e8f0; border-color: rgba(255,255,255,0.14);
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.28); }
+
+    /* Hero Visual Frame */
+    .hero-frame {
+      position: relative; z-index: 2;
+      border-radius: 22px; padding: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.02));
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65);
+    }
+    .hero-frame-inner {
+      border-radius: 14px; overflow: hidden; background: #0d121d;
+    }
+    .hero-frame img { width: 100%; }
+
+    /* Telemetry Strip */
+    .strip {
+      position: relative; z-index: 2;
+      margin-top: 40px;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--obsidian-line);
+      border-bottom: 1px solid var(--obsidian-line);
+    }
+    .strip-item {
+      padding: 22px 20px;
+      border-right: 1px solid var(--obsidian-line);
+    }
+    .strip-item:last-child { border-right: none; }
+    .strip-val {
+      font-family: var(--font-mono); font-size: 26px; font-weight: 700;
+      color: #fff; letter-spacing: -0.03em; margin-bottom: 4px;
+    }
+    .strip-val span { color: #38bdf8; font-size: 16px; font-weight: 500; }
+    .strip-lbl { font-size: 12.5px; color: var(--ink-light-2); }
+
+    /* ===== Light Editorial Sections ===== */
+    .sec { padding: 96px 0; }
+    .sec-dark { background: var(--obsidian); color: var(--ink-light); }
+    .sec-hdr {
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 24px;
+      margin-bottom: 44px; flex-wrap: wrap;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue);
+      margin-bottom: 10px;
+    }
+    .sec-dark .sec-kicker { color: #38bdf8; }
+    .sec-title {
+      font-size: clamp(28px, 3.4vw, 40px); font-weight: 800;
+      letter-spacing: -0.03em; line-height: 1.15;
+    }
+    .sec-desc {
+      max-width: 460px; font-size: 15px; color: var(--ink-2);
+    }
+    .sec-dark .sec-desc { color: var(--ink-light-2); }
+
+    /* ===== Asymmetric Bento Grid ===== */
+    .bento {
+      display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px;
+    }
+    .b-card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); padding: 28px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden; transition: border-color .2s, box-shadow .2s;
+    }
+    .b-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .b-head { margin-bottom: 18px; }
+    .b-meta {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--blue); text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+    .b-card h3 {
+      font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px;
+    }
+    .b-card p { font-size: 14px; color: var(--ink-2); }
+    .b-media {
+      margin-top: 20px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--line); background: #0b1322;
+    }
+    .b-media img { width: 100%; transition: transform .35s ease; }
+    .b-card:hover .b-media img { transform: scale(1.02); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+    .chip {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 500;
+      padding: 5px 10px; border-radius: 8px;
+      background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink);
+    }
+
+    /* ===== Interactive 6-Workbench Console ===== */
+    .console-shell {
+      display: grid; grid-template-columns: 300px 1fr;
+      background: var(--obsidian-2); border: 1px solid var(--obsidian-line);
+      border-radius: 22px; overflow: hidden;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+    }
+    .console-nav {
+      border-right: 1px solid var(--obsidian-line);
+      padding: 16px; display: flex; flex-direction: column; gap: 6px;
+      background: rgba(255,255,255,0.015);
+    }
+    .c-btn {
+      display: flex; align-items: center; gap: 12px; text-align: left;
+      padding: 13px 14px; border-radius: 12px; border: 1px solid transparent;
+      background: transparent; color: var(--ink-light-2); cursor: pointer;
+      transition: all .18s; font-family: var(--font-sans);
+    }
+    .c-btn:hover { background: rgba(255,255,255,0.04); color: #fff; }
+    .c-btn.active {
+      background: rgba(14,165,233,0.12); border-color: rgba(56,189,248,0.35); color: #fff;
+    }
+    .c-num {
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+      width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0.06); color: #94a3b8;
+    }
+    .c-btn.active .c-num { background: #0ea5e9; color: #fff; }
+    .c-btn strong { display: block; font-size: 13.5px; font-weight: 600; }
+    .c-btn small { display: block; font-size: 11.5px; color: #64748b; }
+    .c-btn.active small { color: #94a3b8; }
+
+    .console-view {
+      padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+    }
+    .cv-top { display: grid; grid-template-columns: 1fr 1.05fr; gap: 28px; align-items: center; }
+    .cv-badge {
+      font-family: var(--font-mono); font-size: 11px; color: #38bdf8;
+      letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .cv-top h3 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 10px; }
+    .cv-top p { font-size: 14px; color: var(--ink-light-2); margin-bottom: 18px; }
+    .cv-specs { list-style: none; display: grid; gap: 10px; }
+    .cv-specs li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 13.5px; color: #cbd5e1;
+    }
+    .cv-specs svg { flex-shrink: 0; margin-top: 3px; color: #38bdf8; }
+    .cv-img {
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--obsidian-line);
+      background: #070a10;
+    }
+    .cv-img img { width: 100%; }
+
+    /* ===== Architecture Stack ===== */
+    .stack { display: grid; gap: 12px; }
+    .layer {
+      display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: center;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 20px 24px;
+    }
+    .layer-id {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .layer-tag {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      padding: 4px 9px; border-radius: 6px; background: var(--obsidian); color: #fff;
+    }
+    .layer-name { font-weight: 700; font-size: 15px; }
+    .layer-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .layer-pill {
+      padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 500;
+      background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink);
+    }
+
+    /* ===== Hardware & Quickstart Split ===== */
+    .split-2 { display: grid; grid-template-columns: 1.08fr 1fr; gap: 24px; align-items: start; }
+    .hw-table-wrap {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: none; }
+    th {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--ink-2); background: var(--surface-soft);
+    }
+    code.kbd {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600;
+      background: #eff6ff; color: var(--blue); padding: 3px 7px; border-radius: 6px;
+    }
+
+    /* Terminal Window */
+    .term {
+      background: var(--obsidian); color: #e2e8f0; border-radius: var(--radius-lg);
+      border: 1px solid #1e293b; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+    }
+    .term-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: #111622; border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .term-dots { display: flex; gap: 7px; }
+    .term-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .term-title { font-family: var(--font-mono); font-size: 11.5px; color: #64748b; }
+    .term-copy {
+      font-family: var(--font-mono); font-size: 11.5px; color: #cbd5e1;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 11px; border-radius: 7px; cursor: pointer; transition: .15s;
+    }
+    .term-copy:hover { background: rgba(56,189,248,0.2); border-color: rgba(56,189,248,0.5); color: #fff; }
+    .term pre {
+      padding: 20px 22px; font-family: var(--font-mono); font-size: 12.5px;
+      line-height: 1.8; overflow-x: auto; color: #cbd5e1;
+    }
+    .term .c-cmt { color: #64748b; }
+    .term .c-cmd { color: #7dd3fc; }
+
+    /* ===== Robotics Pipeline Strip ===== */
+    .pipeline {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-bottom: 36px;
+    }
+    .pipe-step {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 20px; position: relative;
+    }
+    .pipe-no {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      color: var(--blue); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .pipe-step h4 { font-size: 15px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.01em; }
+    .pipe-step p { font-size: 12.5px; color: var(--ink-2); line-height: 1.55; }
+
+    /* Interactive Tactile Mini-Demo */
+    .tac-demo {
+      margin-top: 16px; background: var(--obsidian); color: #e2e8f0;
+      border-radius: 12px; padding: 14px 16px; border: 1px solid #1e293b;
+    }
+    .tac-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: var(--font-mono); font-size: 11px; color: #94a3b8; margin-bottom: 10px;
+    }
+    .tac-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .tac-col { text-align: center; }
+    .tac-track {
+      height: 54px; background: rgba(255,255,255,0.06); border-radius: 7px;
+      display: flex; align-items: flex-end; overflow: hidden; margin-bottom: 5px;
+    }
+    .tac-fill {
+      width: 100%; border-radius: 7px 7px 0 0;
+      background: linear-gradient(180deg, #38bdf8, #2563eb);
+      transition: height .35s ease;
+    }
+    .tac-col span { display: block; font-size: 11px; color: #cbd5e1; }
+    .tac-col b { display: block; font-family: var(--font-mono); font-size: 10.5px; color: #38bdf8; }
+
+    /* BibTeX Block */
+    .bib-box {
+      margin-top: 28px; background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .bib-hdr {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 18px; background: var(--surface-soft); border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink-2);
+    }
+    .bib-copy {
+      font-family: var(--font-mono); font-size: 11.5px; padding: 4px 12px;
+      border-radius: 7px; border: 1px solid var(--line); background: var(--surface);
+      color: var(--ink); cursor: pointer;
+    }
+    .bib-copy:hover { border-color: var(--blue); color: var(--blue); }
+    .bib-box pre {
+      padding: 18px 20px; font-family: var(--font-mono); font-size: 12.5px;
+      color: var(--ink); overflow-x: auto; line-height: 1.7;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--obsidian); color: var(--ink-light-2);
+      border-top: 1px solid var(--obsidian-line);
+      padding: 36px 0; font-size: 13px;
+    }
+    .foot-inner {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+    }
+    .foot-links { display: flex; gap: 20px; }
+    .foot-links a:hover { color: #fff; }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .span-7, .span-5, .span-4 { grid-column: span 12; }
+      .pipeline { grid-template-columns: repeat(2, 1fr); }
+      .strip { grid-template-columns: repeat(2, 1fr); }
+      .strip-item:nth-child(2) { border-right: none; }
+      .console-shell, .cv-top, .layer, .split-2 { grid-template-columns: 1fr; }
+      .console-nav { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--obsidian-line); }
+      .c-btn { min-width: 170px; }
+      .nav-menu { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="logo" href="#">
+        <span class="logo-mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </span>
+        OpenEmbodied
+      </a>
+      <nav class="nav-menu">
+        <a href="#highlights">核心特性</a>
+        <a href="#workbench">六大工作台</a>
+        <a href="#architecture">系统架构</a>
+        <a href="#deploy">硬件与部署</a>
+      </nav>
+      <a class="nav-cta" href="https://github.com/Flynn919/OpenEmbodied" target="_blank" rel="noopener">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <!-- Dark Editorial Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          ROS2 HUMBLE · MUJOCO 3.17 · LEROBOT · MIT LICENSE
+        </div>
+        <h1>
+          OpenEmbodied<br />
+          <span class="dim">双臂具身智能数推一体平台</span>
+        </h1>
+        <p class="hero-sub">
+          专为双 7-DOF 机械臂与五指触觉灵巧操作打造的开源 Web 控制台。在一个浏览器界面内，打通多模态同步采集、数据治理、VLA/ACT 策略训练、真机闭环推理、MuJoCo 3D 仿真与零力拖动标定。
+        </p>
+        <div class="hero-btns">
+          <a class="btn btn-white" href="#deploy">快速部署</a>
+          <a class="btn btn-ghost" href="#workbench">浏览六大工作台</a>
+          <a class="btn btn-ghost" href="https://github.com/Flynn919/OpenEmbodied#readme">README 文档</a>
+        </div>
+      </div>
+
+      <div class="hero-frame">
+        <div class="hero-frame-inner">
+          <img src="assets/hero_banner.jpg" alt="OpenEmbodied Platform Showcase" />
+        </div>
+      </div>
+
+      <div class="strip">
+        <div class="strip-item">
+          <div class="strip-val">30 <span>Hz</span></div>
+          <div class="strip-lbl">6 路 RGB-D + 双臂 + 五指触觉同步落盘</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-val">4.2 <span>ms</span></div>
+          <div class="strip-lbl">MuJoCo EGL 双臂 3D 标定单帧渲染耗时</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-val">4 × 1 <span>Mbps</span></div>
+          <div class="strip-lbl">udev 序列号固化绑定 SocketCAN 差分总线</div>
+        </div>
+        <div class="strip-item">
+          <div class="strip-val">14 <span>DOF + 5F</span></div>
+          <div class="strip-lbl">双 7-DOF 机械臂 + Revo2 五指电容触觉</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bento Grid Highlights -->
+  <section class="sec" id="highlights">
+    <div class="wrap">
+      <div class="sec-hdr">
+        <div>
+          <div class="sec-kicker">END-TO-END WORKFLOW &amp; HIGHLIGHTS</div>
+          <h2 class="sec-title">从遥操采集到真机闭环的完整具身链路</h2>
+        </div>
+        <p class="sec-desc">
+          参考 LeRobot、ALOHA 与 π0 工程实践，将视觉、触觉、CAN 总线、MuJoCo 数字孪生与边缘训练收敛为一套低延迟、可复现的统一平台。
+        </p>
+      </div>
+
+      <!-- 4-Stage Embodied Pipeline -->
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-no"><span>STAGE 01</span><span>30 Hz</span></div>
+          <h4>双臂遥操与多模态采集</h4>
+          <p>200Hz 主手映射 + 6 路 RGB-D + Revo2 五指触觉，外侧键一键落盘 HDF5。</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-no"><span>STAGE 02</span><span>LeRobot v2.1</span></div>
+          <h4>质检打标与标准导出</h4>
+          <p>逐条回放筛选合格/不合格轨迹，一键转换标准 LeRobot v2.1 训练格式。</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-no"><span>STAGE 03</span><span>CUDA GPU</span></div>
+          <h4>多策略边缘训练监控</h4>
+          <p>ACT / Diffusion / OpenVLA / π0.5 实时 Loss、EMA、VRAM 曲线与权重管理。</p>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-no"><span>STAGE 04</span><span>Sim2Real</span></div>
+          <h4>MuJoCo 验证与真机闭环</h4>
+          <p>先在双臂 3D 数字孪生离线推演，再以单步安全限幅部署真机闭环执行。</p>
+        </div>
+      </div>
+
+      <div class="bento">
+        <!-- Card 1 -->
+        <div class="b-card span-7">
+          <div class="b-head">
+            <div class="b-meta">MULTIMODAL CAPTURE &amp; TACTILE</div>
+            <h3>6 路深度视觉与 Revo2 五指触觉实时融合</h3>
+            <p>支持 3 路 Orbbec RGB-D 同步采集与单路 180° 倒装纠偏；右臂支持平行夹爪与 Revo2 灵巧手一键热切换，实时呈现五指电容法向力、切向力与接近觉热力图。</p>
+          </div>
+          <div class="b-media">
+            <img src="assets/ui_collect_tactile.png" alt="采集工作台与五指触觉感知" />
+          </div>
+          <div class="tac-demo">
+            <div class="tac-hdr">
+              <span>LIVE PREVIEW · REVO2 5-FINGER CAPACITIVE TACTILE (N)</span>
+              <span id="tac-peak" style="color:#38bdf8;">Peak 2.4 N</span>
+            </div>
+            <div class="tac-bars" id="tac-bars"></div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="b-card span-5">
+          <div class="b-head">
+            <div class="b-meta">MUJOCO 3D &amp; ZERO-FORCE DRAG</div>
+            <h3>3D 初始位姿标定与零力拖动示教</h3>
+            <p>内嵌专用 EGL 线程 MuJoCo 双臂渲染器（~4 ms/帧），支持鼠标 360° 拖拽、7 轴滑条镜像联动；直连 NERO V1.12+ 底层零力拖动，手摆姿态实时同步并持久化为全局 Home。</p>
+          </div>
+          <div class="b-media">
+            <img src="assets/mujoco_dual_arm_3d.jpg" alt="MuJoCo 双臂 3D 实时预览" />
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="b-card span-4">
+          <div class="b-head">
+            <div class="b-meta">EDGE POLICY TRAINING</div>
+            <h3>多策略统一训练与诊断</h3>
+            <p>原生兼容 LeRobot v2.1 格式，实时绘制 Total Loss、EMA、Action L1/KL、Grad Norm 与显存曲线，支持弹窗十字准线高清放大检视。</p>
+          </div>
+          <div class="chip-row">
+            <span class="chip">ACT</span>
+            <span class="chip">Diffusion</span>
+            <span class="chip">OpenVLA</span>
+            <span class="chip">π0.5 (PI05)</span>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="b-card span-4">
+          <div class="b-head">
+            <div class="b-meta">DETERMINISTIC BUS</div>
+            <h3>确定性寻址与抗干扰总线</h3>
+            <p>基于 Linux udev 硬件序列号固化 4 路 SocketCAN（can0~can3），V4L2 SN 精确绑定 3 路 RGB-D，配合 9 帧环形中值滤波彻底消除编码器毛刺。</p>
+          </div>
+          <div class="chip-row">
+            <span class="chip">SocketCAN 1Mbps</span>
+            <span class="chip">udev SN Lock</span>
+            <span class="chip">200Hz Teleop</span>
+          </div>
+        </div>
+
+        <!-- Card 5 -->
+        <div class="b-card span-4">
+          <div class="b-head">
+            <div class="b-meta">SIM-TO-REAL SAFETY</div>
+            <h3>仿真验证到真机安全闭环</h3>
+            <p>先在双臂 MuJoCo 数字孪生中离线推演验证，再部署至真机闭环执行；内置动作块 Horizon 重规划与单步限幅（rad/step）保护，杜绝突变跳动。</p>
+          </div>
+          <div class="chip-row">
+            <span class="chip">MjSpec Dual-Arm</span>
+            <span class="chip">Step Limiter</span>
+            <span class="chip">Eval Log</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive 6-Workbench Explorer (Dark Band) -->
+  <section class="sec sec-dark" id="workbench">
+    <div class="wrap">
+      <div class="sec-hdr">
+        <div>
+          <div class="sec-kicker">UNIFIED WEB CONSOLE</div>
+          <h2 class="sec-title">六大一体化工作台</h2>
+        </div>
+        <p class="sec-desc">
+          点击左侧模块编号，查看 OpenEmbodied 控制台各个核心页面的功能架构与实机能力。
+        </p>
+      </div>
+
+      <div class="console-shell">
+        <div class="console-nav" id="console-nav">
+          <button class="c-btn active" onclick="selectTab(0, this)">
+            <span class="c-num">01</span>
+            <div><strong>采集工作台</strong><small>30Hz 多模态同步录制</small></div>
+          </button>
+          <button class="c-btn" onclick="selectTab(1, this)">
+            <span class="c-num">02</span>
+            <div><strong>数据质检与导出</strong><small>HDF5 治理 · LeRobot v2.1</small></div>
+          </button>
+          <button class="c-btn" onclick="selectTab(2, this)">
+            <span class="c-num">03</span>
+            <div><strong>策略训练监控</strong><small>ACT / Diffusion / π0.5</small></div>
+          </button>
+          <button class="c-btn" onclick="selectTab(3, this)">
+            <span class="c-num">04</span>
+            <div><strong>在线真机推理</strong><small>安全限幅闭环 Rollout</small></div>
+          </button>
+          <button class="c-btn" onclick="selectTab(4, this)">
+            <span class="c-num">05</span>
+            <div><strong>MuJoCo 仿真推演</strong><small>双臂 3D 数字孪生验证</small></div>
+          </button>
+          <button class="c-btn" onclick="selectTab(5, this)">
+            <span class="c-num">06</span>
+            <div><strong>设备标定与零力拖动</strong><small>3D 滑条 + 重力补偿示教</small></div>
+          </button>
+        </div>
+        <div class="console-view" id="console-view"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4-Layer Architecture -->
+  <section class="sec" id="architecture">
+    <div class="wrap">
+      <div class="sec-hdr">
+        <div>
+          <div class="sec-kicker">SYSTEM ARCHITECTURE</div>
+          <h2 class="sec-title">四层解耦架构</h2>
+        </div>
+        <p class="sec-desc">
+          自底向上贯通物理执行、异构总线、边缘算法与 Web 控制，支持模块化扩展新的末端执行器与策略模型。
+        </p>
+      </div>
+
+      <div class="stack">
+        <div class="layer">
+          <div class="layer-id"><span class="layer-tag">L4</span><span class="layer-name">应用交互层</span></div>
+          <div class="layer-pills">
+            <span class="layer-pill">Flask + HTML5 单页控制台 (:8091)</span>
+            <span class="layer-pill">MJPEG 低延迟 6 路视频流</span>
+            <span class="layer-pill">SVG 五指触觉热力图</span>
+            <span class="layer-pill">交互式 3D 标定视窗</span>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-id"><span class="layer-tag">L3</span><span class="layer-name">边缘计算与算法层</span></div>
+          <div class="layer-pills">
+            <span class="layer-pill">30Hz 多模态时间戳对齐 (HDF5)</span>
+            <span class="layer-pill">LeRobot v2.1 自动转换</span>
+            <span class="layer-pill">PyTorch CUDA 训练/推理引擎</span>
+            <span class="layer-pill">MuJoCo 3.17 MjSpec 离线渲染</span>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-id"><span class="layer-tag">L2</span><span class="layer-name">通信与中间件层</span></div>
+          <div class="layer-pills">
+            <span class="layer-pill">ROS2 Humble DDS</span>
+            <span class="layer-pill">4 路 SocketCAN 1 Mbps</span>
+            <span class="layer-pill">Revo2 WebSocket (:9090/ws)</span>
+            <span class="layer-pill">/drag_mode_* 零力拖动服务</span>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="layer-id"><span class="layer-tag">L1</span><span class="layer-name">物理感知与执行层</span></div>
+          <div class="layer-pills">
+            <span class="layer-pill">双 7-DOF NERO 机械臂</span>
+            <span class="layer-pill">双主手示教器 (200Hz)</span>
+            <span class="layer-pill">平行夹爪 &amp; Revo2 五指灵巧手</span>
+            <span class="layer-pill">3× Orbbec RGB-D 深度相机</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hardware & Quickstart -->
+  <section class="sec" id="deploy" style="padding-top: 24px;">
+    <div class="wrap">
+      <div class="sec-hdr">
+        <div>
+          <div class="sec-kicker">HARDWARE &amp; QUICKSTART</div>
+          <h2 class="sec-title">总线映射与一键启动</h2>
+        </div>
+        <p class="sec-desc">
+          在 Ubuntu 22.04 + ROS2 Humble 主机上完成依赖安装与 udev 绑定后，一条命令即可拉起完整平台。
+        </p>
+      </div>
+
+      <div class="split-2">
+        <div class="hw-table-wrap">
+          <table>
+            <thead>
+              <tr><th>接口</th><th>硬件设备</th><th>协议</th><th>关键特性</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="kbd">can0</code> / <code class="kbd">can1</code></td>
+                <td>右臂 / 左臂 NERO</td>
+                <td>1 Mbps</td>
+                <td>V1.12+ 零力拖动与无缝切换</td>
+              </tr>
+              <tr>
+                <td><code class="kbd">can2</code> / <code class="kbd">can3</code></td>
+                <td>右 / 左主手示教器</td>
+                <td>1 Mbps</td>
+                <td>200Hz 映射 · 外侧键启停录制</td>
+              </tr>
+              <tr>
+                <td><code class="kbd">:9090/ws</code></td>
+                <td>Revo2 五指灵巧手</td>
+                <td>WS / HTTP</td>
+                <td>6 通道手控 + 5 指电容触觉</td>
+              </tr>
+              <tr>
+                <td><code class="kbd">cam_0 ~ 2</code></td>
+                <td>3× RGB-D 相机</td>
+                <td>USB 3.0</td>
+                <td>V4L2 SN 绑定 + 180° 纠偏</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="term">
+          <div class="term-bar">
+            <div class="term-dots">
+              <i style="background:#ef4444"></i>
+              <i style="background:#f59e0b"></i>
+              <i style="background:#10b981"></i>
+            </div>
+            <span class="term-title">bash — OpenEmbodied Quickstart</span>
+            <button class="term-copy" onclick="copyShell(this)">Copy</button>
+          </div>
+<pre id="shell-code"><span class="c-cmt"># 1. 克隆仓库并安装依赖</span>
+<span class="c-cmd">git clone</span> https://github.com/Flynn919/OpenEmbodied.git
+<span class="c-cmd">cd</span> OpenEmbodied &amp;&amp; <span class="c-cmd">pip install</span> -r requirements.txt
+
+<span class="c-cmt"># 2. 配置 4 路 SocketCAN 硬件序列号绑定</span>
+<span class="c-cmd">sudo cp</span> config/99-nero-can.rules.example /etc/udev/rules.d/99-nero-can.rules
+<span class="c-cmd">sudo udevadm</span> control --reload-rules &amp;&amp; <span class="c-cmd">sudo udevadm</span> trigger
+
+<span class="c-cmt"># 3. 一键启动并在浏览器访问 http://&lt;HOST_IP&gt;:8091/</span>
+<span class="c-cmd">bash</span> scripts/start_all.sh</pre>
+        </div>
+      </div>
+
+      <!-- Citation / BibTeX -->
+      <div class="bib-box">
+        <div class="bib-hdr">
+          <span>CITATION · BIBTEX</span>
+          <button class="bib-copy" onclick="copyBib(this)">Copy BibTeX</button>
+        </div>
+<pre id="bib-code">@misc{openembodied2026,
+  title  = {OpenEmbodied: An Open-Source Dual-Arm Tactile Data Collection, Training, and Sim-to-Real Platform},
+  author = {OpenEmbodied Contributors},
+  year   = {2026},
+  url    = {https://github.com/Flynn919/OpenEmbodied}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <div><strong style="color:#fff;">OpenEmbodied</strong> · Released under the MIT License</div>
+      <div class="foot-links">
+        <a href="https://github.com/Flynn919/OpenEmbodied#readme">README</a>
+        <a href="https://github.com/Flynn919/OpenEmbodied/blob/main/LICENSE">MIT License</a>
+        <a href="#highlights">Features</a>
+        <a href="#deploy">Quickstart</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const CHECK_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const TABS = [
+      {
+        badge: "MODULE 01 · DATA COLLECTION",
+        title: "30Hz 多模态同步采集工作台",
+        desc: "实时汇聚 3 路 RGB、3 路伪彩深度、双 7-DOF 关节状态与右臂异构末端数据，支持示教器外侧物理键免手离柄一键启停录制。",
+        specs: [
+          "右臂末端支持「平行夹爪 / Revo2 灵巧手」热切换并持久化配置",
+          "Revo2 五指电容触觉热力图、法向/切向力数值表与 6 通道关节实时可视化",
+          "单路相机 180° 倒装纠偏，任意时刻一键平滑复位双臂至自定义 Home 位"
+        ],
+        img: "assets/ui_collect_tactile.png"
+      },
+      {
+        badge: "MODULE 02 · DATASET GOVERNANCE",
+        title: "数据集质检、回放与 LeRobot 导出",
+        desc: "针对采集生成的 HDF5 轨迹提供多视角同步帧回放、独立合格/不合格质检打标，一键导出标准 LeRobot v2.1 训练数据集。",
+        specs: [
+          "独立质检状态栏与坏轨迹安全清理，保障训练数据高信噪比",
+          "完整封装任务名称、语言指令、多视角图像流与双臂动作轨迹",
+          "无缝对接 LeRobot 开源生态，直接喂入 ACT / Diffusion / π0.5"
+        ],
+        img: "assets/ui_collect_tactile.png"
+      },
+      {
+        badge: "MODULE 03 · POLICY TRAINING",
+        title: "边缘 GPU 策略训练与实时诊断",
+        desc: "在 Web 端一键配置并启动主流具身策略训练任务，后台实时回传全维度指标与完整训练日志。",
+        specs: [
+          "统一支持 ACT、Diffusion Policy、OpenVLA 与 π0.5 (PI05Policy)",
+          "实时绘制 Loss / EMA / Action L1 & KL / Grad Norm / LR / VRAM 曲线",
+          "支持弹窗高清大图模式、十字准线精确读数、对数纵轴与权重管理"
+        ],
+        img: "assets/hero_banner.jpg"
+      },
+      {
+        badge: "MODULE 04 · REAL-ROBOT ROLLOUT",
+        title: "在线真机闭环推理与安全限幅",
+        desc: "加载训练完成的模型权重在真实双臂上执行闭环策略推演，内置多重安全保护与实时轨迹对比遥测。",
+        specs: [
+          "支持自定义控制频率 (Hz)、重规划步数 (Horizon) 与单步限幅 (rad/step)",
+          "实时绘制模型预测关节 vs 真机实际反馈曲线，毫秒级监控推理延迟",
+          "支持每次真机测试「成功 / 失败」打标并自动归档评估记录"
+        ],
+        img: "assets/hero_banner.jpg"
+      },
+      {
+        badge: "MODULE 05 · MUJOCO DIGITAL TWIN",
+        title: "MuJoCo 双臂 3D 仿真推演引擎",
+        desc: "基于 mujoco.MjSpec 动态装配双 7-DOF 机械臂工作站，支持右臂 Revo2 灵巧手与平行夹爪自由切换，低成本离线验证策略。",
+        specs: [
+          "双 7-DOF 机械臂 + 腕部双目 RGB-D 相机 + 红物块 / 钴蓝托盘标准场景",
+          "实时输出 Front 3D 与 Top View 双视角推演画面及完整诊断日志",
+          "真机部署前即可暴露动作越界与抓取偏差，显著降低硬件碰撞风险"
+        ],
+        img: "assets/mujoco_dual_arm_3d.jpg"
+      },
+      {
+        badge: "MODULE 06 · CALIBRATION & DRAG TEACH",
+        title: "设备运维标定与零力拖动示教",
+        desc: "实时监控双臂、CAN 总线与深度相机健康度，结合 3D 模型滑条与底层零力拖动，轻松标定双臂初始位姿。",
+        specs: [
+          "专用 EGL 渲染线程 ~4 ms 刷新双臂 3D 模型，支持 360° 拖拽与滚轮缩放",
+          "J1–J7 滑条 + 左右对称镜像联动，保存后自动生效于全局「一键复位」",
+          "直连 NERO V1.12+ 零力拖动（带重力补偿），手摆位姿实时同步 3D 预览"
+        ],
+        img: "assets/mujoco_dual_arm_3d.jpg"
+      }
+    ];
+
+    function selectTab(idx, el) {
+      document.querySelectorAll(".c-btn").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      const t = TABS[idx];
+      document.getElementById("console-view").innerHTML = `
+        <div class="cv-top">
+          <div>
+            <div class="cv-badge">${t.badge}</div>
+            <h3>${t.title}</h3>
+            <p>${t.desc}</p>
+            <ul class="cv-specs">
+              ${t.specs.map(s => `<li>${CHECK_SVG}<span>${s}</span></li>`).join("")}
+            </ul>
+          </div>
+          <div class="cv-img"><img src="${t.img}" alt="${t.title}"></div>
+        </div>
+      `;
+    }
+    selectTab(0, document.querySelector(".c-btn"));
+
+    function copyShell(btn) {
+      const text = document.getElementById("shell-code").innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => btn.textContent = "Copy", 1600);
+      });
+    }
+
+    function copyBib(btn) {
+      const text = document.getElementById("bib-code").innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied";
+        setTimeout(() => btn.textContent = "Copy BibTeX", 1600);
+      });
+    }
+
+    // Subtle simulated Revo2 5-finger tactile waveform preview
+    const FINGERS = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+    const tacEl = document.getElementById("tac-bars");
+    if (tacEl) {
+      tacEl.innerHTML = FINGERS.map((f, i) => `
+        <div class="tac-col">
+          <div class="tac-track"><div class="tac-fill" id="tf-${i}" style="height:28%"></div></div>
+          <span>${f}</span>
+          <b id="tv-${i}">0.8N</b>
+        </div>
+      `).join("");
+      let tick = 0;
+      setInterval(() => {
+        tick += 0.28;
+        let peak = 0;
+        FINGERS.forEach((_, i) => {
+          const val = +(0.35 + 1.9 * Math.abs(Math.sin(tick + i * 0.65)) * (i < 3 ? 1.15 : 0.72)).toFixed(1);
+          if (val > peak) peak = val;
+          const pct = Math.min(100, Math.round((val / 3.0) * 100));
+          const f = document.getElementById("tf-" + i);
+          const v = document.getElementById("tv-" + i);
+          if (f) f.style.height = pct + "%";
+          if (v) v.textContent = val.toFixed(1) + "N";
+        });
+        const pk = document.getElementById("tac-peak");
+        if (pk) pk.textContent = "Peak " + peak.toFixed(1) + " N";
+      }, 650);
+    }
+  </script>
+</body>
+</html>

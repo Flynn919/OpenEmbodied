@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+ml_venv/
+venvs/
+
+# Large datasets, checkpoints & recordings (DO NOT commit to Git)
+data/
+episodes/
+lerobot/
+models/runs/
+*.hdf5
+*.h5
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.mp4
+*.avi
+*.bag
+*.db3
+
+# Logs & runtime files
+logs/
+Log/
+*.log
+*.bak*
+/tmp/
+
+# Secrets & local env
+.env
+.env.local
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

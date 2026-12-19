@@ -1,0 +1,4 @@
+SUBSYSTEM=="net", ACTION=="add", ATTRS{serial}=="002D00224848571920303438", NAME="can0", RUN+="/sbin/ip link set can0 up type can bitrate 1000000"
+SUBSYSTEM=="net", ACTION=="add", ATTRS{serial}=="003000385547571120343930", NAME="can1", RUN+="/sbin/ip link set can1 up type can bitrate 1000000"
+SUBSYSTEM=="net", ACTION=="add", ATTRS{serial}=="004900434C48570820373330", NAME="can2", RUN+="/sbin/ip link set can2 up type can bitrate 1000000"
+SUBSYSTEM=="net", ACTION=="add", ATTRS{serial}=="0049002F4C48570820373330", NAME="can3", RUN+="/sbin/ip link set can3 up type can bitrate 1000000"
